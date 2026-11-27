@@ -1,0 +1,58 @@
+import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom'
+import { AuthProvider, useAuth } from './AuthContext'
+import { useState } from 'react'
+
+// Route guard: pass roles=[...] to restrict by role. The backend ALSO enforces roles; this is only UX.
+function Protected({ roles, children }) {
+  const { user, loading } = useAuth()
+  if (loading) return <p>Loading...</p>
+  if (!user) return <Navigate to="/login" replace />
+  if (roles && !roles.includes(user.role)) return <p>Not allowed.</p>
+  return children
+}
+
+function Login() {
+  const { login } = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const submit = async e => {
+    e.preventDefault()
+    try { await login(email, password); window.location.href = '/' }
+    catch { setError('Invalid credentials or blocked account') }
+  }
+  return (
+    <form onSubmit={submit}>
+      <h2>Login</h2>
+      <input placeholder="email" value={email} onChange={e => setEmail(e.target.value)} />
+      <input placeholder="password" type="password" value={password} onChange={e => setPassword(e.target.value)} />
+      <button type="submit">Login</button>
+      {error && <p>{error}</p>}
+    </form>
+  )
+}
+
+// Layout: slices add their links and routes here (small PRs, PM approves).
+function Home() {
+  const { user, logout } = useAuth()
+  return (
+    <div>
+      <h2>Welcome {user.fullName} ({user.role})</h2>
+      <nav><Link to="/">Home</Link></nav>
+      <button onClick={logout}>Logout</button>
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={<Protected><Home /></Protected>} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}
