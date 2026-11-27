@@ -1,0 +1,91 @@
+# Lab Reservation System (SE432)
+
+Spring Boot 3.5.7 (Java 21) + PostgreSQL 18 + React 18 (Vite). Read `docs/CONTEXT.md` and the REAME
+
+## Team tools and versions
+
+| Tool              | Version / use                                                   |
+| ----------------- | --------------------------------------------------------------- |
+| IntelliJ IDEA     | Open and run the backend; use its Maven integration             |
+| JDK               | 21                                                              |
+| Spring Boot       | 3.5.7 (set in `backend/pom.xml`)                                |
+| PostgreSQL        | 18, running as a local Windows service                          |
+| DBeaver           | Optional GUI for connecting to PostgreSQL and running setup SQL |
+| Node.js           | 22.17.0                                                         |
+| npm               | 10.9.2                                                          |
+| React / React DOM | 18.3.1                                                          |
+| Vite              | 5.x                                                             |
+
+Docker is not required for this setup. Use the same PostgreSQL version and local database settings as the rest of the team.
+
+## First-time setup
+
+### 1. Create the local PostgreSQL role and database
+
+Start the PostgreSQL 18 Windows service. In DBeaver, connect to the local server using:
+
+| Setting  | Value                                          |
+| -------- | ---------------------------------------------- |
+| Host     | `localhost`                                    |
+| Port     | `5432`                                         |
+| Database | `postgres`                                     |
+| User     | `postgres`                                     |
+| Password | The password set when PostgreSQL was installed |
+
+Open a SQL editor for that connection and run each statement separately:
+
+```sql
+CREATE ROLE labres WITH LOGIN PASSWORD 'labres';
+```
+
+```sql
+CREATE DATABASE labres OWNER labres;
+```
+
+These are local development credentials and must match `backend/src/main/resources/application.yml`. Do not use the PostgreSQL administrator password as the app password. Flyway applies `V1` and `V2` automatically when the backend starts, including the `btree_gist` extension, schema, and demo data. Do not run the migration files manually.
+
+### 2. Run the backend
+
+1. Open the `backend` folder in IntelliJ.
+2. Set the project SDK to JDK 21 and allow IntelliJ to import the Maven project from `pom.xml`.
+3. Open `src/main/java/com/lab/LabReservationApplication.java` and run its `main()` method.
+4. Wait for `Started LabReservationApplication` in the Run window. The API listens on `http://localhost:8080`.
+
+### 3. Run the frontend
+
+In a terminal opened in `frontend`, install dependencies once and start Vite:
+
+```bash
+npm install
+npm run dev
+```
+
+Open the URL Vite prints (usually `http://localhost:5173`). Keep the PostgreSQL service, backend, and frontend running while using the app.
+
+## Run it again later
+
+Start the PostgreSQL Windows service, run `LabReservationApplication` in IntelliJ, then run `npm run dev` in `frontend`. `npm install` is only needed again if frontend dependencies change.
+
+## Seed accounts (password for all: `Password123!`)
+
+| Email                                | Role              | Notes                            |
+| ------------------------------------ | ----------------- | -------------------------------- |
+| admin@univ.edu                       | SYSTEM_ADMIN      |                                  |
+| labadmin@univ.edu                    | LAB_ADMIN         | department: Software Engineering |
+| faculty@univ.edu                     | FACULTY           |                                  |
+| student1@univ.edu, student2@univ.edu | STUDENT           |                                  |
+| blocked@univ.edu                     | STUDENT (BLOCKED) | login must fail                  |
+
+## Structure
+
+```
+docs/CONTEXT.md        conventions, contracts, assumptions (paste into AI chats when you wha to use LLM)
+backend/               Spring Boot (package com.lab)
+  config/ common/      shared, Yaman-approved changes only
+  identity/            slice: Ayham + Mohammed
+  resources/           slice: Yaman
+  reservations/        slice: Khalid
+  search/              slice: (built last)
+  src/main/resources/db/migration/   V1 schema, V2 seed, then slice blocks (see CONTEXT)
+frontend/src/          api.js, AuthContext.jsx, App.jsx (layout + guards); slices add folders: identity/ resources/ reservations/ search/
+```
