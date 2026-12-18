@@ -12,10 +12,10 @@ Java 21, Spring Boot 3.5 (Web, Data JPA, Security with HttpSession, Validation),
 | Slice | Package / frontend folder | Owner |
 |---|---|---|
 | Identity & Admin | `identity`, `src/identity` | A + M |
-| Resources & Maintenance | `resources`, `src/resources` | PM |
+| Resources & Maintenance | `resources`, `src/resources` | Y |
 | Reservations | `reservations`, `src/reservations` | K |
 | Search (last) | `search`, `src/search` | A + M |
-| Shared: `config`, `common`, `App.jsx`, `api.js`, `V1/V2` migrations | PM approves every change | |
+| Shared: `config`, `common`, `App.jsx`, `api.js`, `V1/V2` migrations | PM approves every change |   |
 
 ## Data contract (shared database)
 A slice WRITES only its own tables and may READ others through repositories/entities.
@@ -61,7 +61,7 @@ Early merges that unblock others: PM merges the `Resource` entity + repository f
 
 ## Assumptions until the instructor answers (change = one policy class or migration, tell the PM)
 - A4: only APPROVED reservations are blocked from overlapping (DB constraint). Pending may overlap; approving a conflicting one returns 409.
-- A5: no "authorized resources" restriction yet; all active resources are visible. (Search adds the filter later.)
+- A5: no "authorized resources" restriction yet; all non-deleted resources except `INACTIVE` are visible in the public catalog. `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status. (Search adds the authorized-resources filter later.)
 - A6: self-registration creates STUDENT or FACULTY only; LAB_ADMIN/SYSTEM_ADMIN are set by a system admin.
 - A7: "Laboratory" is a resource type; a LAB_ADMIN manages the resources of their own department.
 - B defaults: 30-minute slots, same-day bookings only, inside operating hours, no past times, max length from `settings.max_booking_hours`, exclusive booking, faculty uses the same approval flow, auto-complete after end time + admin can mark completed, maintenance cannot be scheduled over approved reservations, images on disk (JPG/PNG).
