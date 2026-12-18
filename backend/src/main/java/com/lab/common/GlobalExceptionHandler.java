@@ -1,5 +1,8 @@
 package com.lab.common;
 
+import com.lab.resources.ResourceNotFoundException;
+import com.lab.resources.ResourceConflictException;
+import com.lab.resources.ResourceRequestException;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -32,5 +35,23 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiError> denied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(new ApiError("FORBIDDEN", "You are not allowed to do this", List.of()));
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    ResponseEntity<ApiError> resourceNotFound(ResourceNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiError("RESOURCE_NOT_FOUND", "Resource not found", List.of()));
+    }
+
+    @ExceptionHandler(ResourceRequestException.class)
+    ResponseEntity<ApiError> resourceRequest(ResourceRequestException ex) {
+        return ResponseEntity.badRequest()
+                .body(new ApiError("RESOURCE_REQUEST", ex.getMessage(), List.of()));
+    }
+
+    @ExceptionHandler(ResourceConflictException.class)
+    ResponseEntity<ApiError> resourceConflict(ResourceConflictException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiError("RESOURCE_CONFLICT", ex.getMessage(), List.of()));
     }
 }
