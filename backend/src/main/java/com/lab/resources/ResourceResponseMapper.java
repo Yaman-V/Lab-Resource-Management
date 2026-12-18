@@ -1,0 +1,61 @@
+package com.lab.resources;
+
+final class ResourceResponseMapper {
+    private ResourceResponseMapper() {
+    }
+
+    static ResourceSummaryResponse toSummary(Resource resource) {
+        return new ResourceSummaryResponse(
+                resource.getId(),
+                resource.getType(),
+                resource.getName(),
+                resource.getDescription(),
+                resource.getDepartmentId(),
+                resource.getLocation(),
+                resource.getCapacity(),
+                resource.getStatus(),
+                resource.getOpenTime(),
+                resource.getCloseTime());
+    }
+
+    static ResourceDetailResponse toDetail(Resource resource) {
+        ResourceDetailResponse.TypeDetails typeDetails;
+        if (resource instanceof Laboratory laboratory) {
+            typeDetails = new ResourceDetailResponse.LaboratoryDetails(
+                    laboratory.getLabNumber(),
+                    laboratory.getLabSupervisor(),
+                    laboratory.getAvailableWorkstations(),
+                    laboratory.getSupportedActivities());
+        } else if (resource instanceof ComputerWorkstation workstation) {
+            typeDetails = new ResourceDetailResponse.ComputerWorkstationDetails(
+                    workstation.getComputerSpecifications(),
+                    workstation.getInstalledSoftware(),
+                    workstation.getOperatingSystem());
+        } else if (resource instanceof ScientificEquipment equipment) {
+            typeDetails = new ResourceDetailResponse.ScientificEquipmentDetails(
+                    equipment.getEquipmentModel(),
+                    equipment.getEquipmentSerialNumber(),
+                    equipment.getUsageInstructions(),
+                    equipment.getRequiredTraining());
+        } else if (resource instanceof MeetingRoom room) {
+            typeDetails = new ResourceDetailResponse.MeetingRoomDetails(
+                    room.getRoomNumber(),
+                    room.getSeatingCapacity(),
+                    room.getAvailableFacilities());
+        } else {
+            throw new IllegalStateException("Unsupported resource subtype: " + resource.getClass().getName());
+        }
+        return new ResourceDetailResponse(
+                resource.getId(),
+                resource.getType(),
+                resource.getName(),
+                resource.getDescription(),
+                resource.getDepartmentId(),
+                resource.getLocation(),
+                resource.getCapacity(),
+                resource.getStatus(),
+                resource.getOpenTime(),
+                resource.getCloseTime(),
+                typeDetails);
+    }
+}
