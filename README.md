@@ -66,6 +66,19 @@ Open the URL Vite prints (usually `http://localhost:5173`). Keep the PostgreSQL 
 
 Start the PostgreSQL Windows service, run `LabReservationApplication` in IntelliJ, then run `npm run dev` in `frontend`. `npm install` is only needed again if frontend dependencies change.
 
+## Browse the resource catalog
+
+1. Start the backend and frontend as described above.
+2. Open `/resources` in the browser; the catalog is available without signing in.
+3. Open a resource to view its details and status. Soft-deleted and `INACTIVE` resources are hidden; `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
+
+## Manage resources
+
+1. Sign in as `labadmin@univ.edu` (password: `Password123!`) and open **Manage resources** from the home page.
+2. Create and edit resources, switching the type-specific fields between laboratory, workstation, equipment, and meeting-room resources.
+3. Use status actions to activate/deactivate or mark a resource unavailable/available. Deleted resources are soft-deleted; status changes cannot override `UNDER_MAINTENANCE`.
+4. The lab admin can manage only their department. A system admin can manage resources across departments and must provide a department ID when creating one.
+
 ## Seed accounts (password for all: `Password123!`)
 
 | Email                                | Role              | Notes                            |
