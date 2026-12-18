@@ -11,5 +11,9 @@ public interface ResourceRepository extends JpaRepository<Resource, Long>, JpaSp
 
     List<Resource> findByDeletedFalse();
 
+    Optional<Resource> findByIdAndDeletedFalseAndStatusNot(Long id, ResourceStatus status);
+
+    List<Resource> findByDeletedFalseAndStatusNotOrderByNameAsc(ResourceStatus status);
+
     List<Resource> findByDepartmentIdAndDeletedFalse(Long departmentId);
 }
