@@ -1,6 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom'
 import { AuthProvider, useAuth } from './AuthContext'
 import { useState } from 'react'
+import ResourceListPage from './resources/ResourceListPage'
+import ResourceDetailPage from './resources/ResourceDetailPage'
 
 // Route guard: pass roles=[...] to restrict by role. The backend ALSO enforces roles; this is only UX.
 function Protected({ roles, children }) {
@@ -28,6 +30,7 @@ function Login() {
       <input placeholder="password" type="password" value={password} onChange={e => setPassword(e.target.value)} />
       <button type="submit">Login</button>
       {error && <p>{error}</p>}
+      <p><Link to="/resources">Browse resources</Link></p>
     </form>
   )
 }
@@ -38,7 +41,7 @@ function Home() {
   return (
     <div>
       <h2>Welcome {user.fullName} ({user.role})</h2>
-      <nav><Link to="/">Home</Link></nav>
+      <nav><Link to="/">Home</Link> · <Link to="/resources">Browse resources</Link></nav>
       <button onClick={logout}>Logout</button>
     </div>
   )
@@ -50,6 +53,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/resources" element={<ResourceListPage />} />
+          <Route path="/resources/:id" element={<ResourceDetailPage />} />
           <Route path="/" element={<Protected><Home /></Protected>} />
         </Routes>
       </BrowserRouter>
