@@ -72,4 +72,26 @@ public class ResourceManagementController {
     public ResourceDetailResponse markAvailable(Authentication authentication, @PathVariable Long id) {
         return resourceManagementService.markAvailable(authentication, id);
     }
+
+    @GetMapping("/{id}/maintenance")
+    public List<MaintenanceWindowResponse> listMaintenanceWindows(
+            Authentication authentication, @PathVariable Long id) {
+        return resourceManagementService.listMaintenanceWindows(authentication, id);
+    }
+
+    @PostMapping("/{id}/maintenance")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MaintenanceWindowResponse createMaintenanceWindow(
+            Authentication authentication,
+            @PathVariable Long id,
+            @Valid @RequestBody MaintenanceWindowWriteRequest request) {
+        return resourceManagementService.createMaintenanceWindow(authentication, id, request);
+    }
+
+    @DeleteMapping("/{id}/maintenance/{windowId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMaintenanceWindow(
+            Authentication authentication, @PathVariable Long id, @PathVariable Long windowId) {
+        resourceManagementService.deleteMaintenanceWindow(authentication, id, windowId);
+    }
 }
