@@ -48,6 +48,7 @@ Early merges that unblock others: PM merges the `Resource` entity + repository f
 - **Migrations:** only through Flyway. Version blocks to avoid clashes: Identity `V1xx`, Resources `V2xx`, Reservations `V3xx`, Search `V4xx` (e.g. `V210__add_resource_index.sql`). Never edit a merged migration.
 - **Passwords:** BCrypt via the `PasswordEncoder` bean. Never log passwords.
 - **Time:** `LocalDateTime`, no time zones. Intervals are `[start, end)`: 10:00-11:00 and 11:00-12:00 do not overlap.
+- **Maintenance status:** `resources.status` retains the resource's normal status. Resource API responses report `UNDER_MAINTENANCE` only while the current time falls inside a maintenance window, then report the saved status again. Maintenance windows cannot overlap an `APPROVED` reservation; the reservation availability check must also reject bookings overlapping any maintenance window.
 - **Deletes:** soft delete (`deleted = true`), history stays.
 - **Naming:** Java classes `PascalCase`, tables/columns `snake_case`, endpoints plural nouns, React components `PascalCase.jsx`.
 - **Git:** `main` always builds. Branch `<slice>/<short-name>`, small PRs, one reviewer from another slice, squash merge. Commit messages: `slice: what`.
@@ -55,7 +56,7 @@ Early merges that unblock others: PM merges the `Resource` entity + repository f
 
 ## API plan (endpoints are suggestions; the owner may refine, and must update this list in the same PR)
 - Identity: `POST /api/auth/register`, `GET /api/auth/me` (exists), `GET/PUT /api/profile`, `GET /api/admin/users`, `POST /api/admin/users/{id}/block|unblock`, `DELETE /api/admin/users/{id}`, `PUT /api/admin/users/{id}/role`, `GET/POST/PUT/DELETE /api/admin/departments`, `GET/PUT /api/admin/settings`
-- Resources: `GET /api/resources`, `GET /api/resources/{id}`, `GET/POST /api/lab/resources`, `GET/PUT/DELETE /api/lab/resources/{id}` (created via `ResourceFactory`), `POST /api/lab/resources/{id}/activate|deactivate|unavailable|available`, `POST /api/lab/resources/{id}/image`, `GET/POST/DELETE /api/lab/resources/{id}/maintenance`, `GET /api/lab/resources/{id}/utilization`, `GET /api/lab/resources/{id}/history`
+- Resources: `GET /api/resources`, `GET /api/resources/{id}`, `GET/POST /api/lab/resources`, `GET/PUT/DELETE /api/lab/resources/{id}` (created via `ResourceFactory`), `POST /api/lab/resources/{id}/activate|deactivate|unavailable|available`, `POST /api/lab/resources/{id}/image`, `GET/POST /api/lab/resources/{id}/maintenance`, `DELETE /api/lab/resources/{id}/maintenance/{windowId}`, `GET /api/lab/resources/{id}/utilization`, `GET /api/lab/resources/{id}/history`
 - Reservations: `POST /api/reservations`, `GET /api/reservations/mine`, `POST /api/reservations/{id}/cancel`, `GET /api/lab/reservations`, `POST /api/lab/reservations/{id}/approve|reject|complete|cancel`, `GET /api/reservations/{id}/history`
 - Search: `GET /api/search/resources?name=&type=&department=&location=&available=&from=&to=&minCapacity=&specs=` (all optional, combined with AND)
 
