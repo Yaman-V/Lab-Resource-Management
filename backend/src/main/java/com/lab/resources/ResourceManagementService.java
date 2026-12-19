@@ -2,7 +2,10 @@ package com.lab.resources;
 
 import com.lab.identity.User;
 import com.lab.identity.UserRepository;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.GrantedAuthority;
@@ -13,10 +16,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class ResourceManagementService {
     private final ResourceRepository resourceRepository;
     private final UserRepository userRepository;
+    private final MaintenanceWindowRepository maintenanceWindowRepository;
 
-    public ResourceManagementService(ResourceRepository resourceRepository, UserRepository userRepository) {
+    public ResourceManagementService(
+            ResourceRepository resourceRepository,
+            UserRepository userRepository,
+            MaintenanceWindowRepository maintenanceWindowRepository) {
         this.resourceRepository = resourceRepository;
         this.userRepository = userRepository;
+        this.maintenanceWindowRepository = maintenanceWindowRepository;
     }
 
     @Transactional(readOnly = true)
@@ -25,13 +33,18 @@ public class ResourceManagementService {
         List<Resource> resources = actor.systemAdmin()
                 ? resourceRepository.findByDeletedFalse()
                 : resourceRepository.findByDepartmentIdAndDeletedFalse(actor.user().getDepartmentId());
-        return resources.stream().map(ResourceResponseMapper::toSummary).toList();
+        Set<Long> activeResourceIds = activeResourceIds(resources);
+        return resources.stream()
+                .map(resource -> ResourceResponseMapper.toSummary(
+                        resource, effectiveStatus(resource, activeResourceIds)))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public ResourceDetailResponse getResource(Authentication authentication, Long id) {
         ManagerContext actor = loadActor(authentication);
-        return ResourceResponseMapper.toDetail(findManagedResource(actor, id));
+        Resource resource = findManagedResource(actor, id);
+        return ResourceResponseMapper.toDetail(resource, effectiveStatus(resource));
     }
 
     @Transactional
@@ -43,7 +56,7 @@ public class ResourceManagementService {
         resource.setDepartmentId(departmentId);
 
         applyRequest(resource, request);
-        return ResourceResponseMapper.toDetail(resourceRepository.save(resource));
+        return toDetail(resourceRepository.save(resource));
     }
 
     @Transactional
@@ -59,7 +72,7 @@ public class ResourceManagementService {
             throw new ResourceRequestException("Resource department cannot be changed");
         }
         applyRequest(resource, request);
-        return ResourceResponseMapper.toDetail(resourceRepository.save(resource));
+        return toDetail(resourceRepository.save(resource));
     }
 
     @Transactional
@@ -81,7 +94,7 @@ public class ResourceManagementService {
         Resource resource = findManagedResource(actor, id);
         ensureNotUnderMaintenance(resource);
         resource.setStatus(ResourceStatus.INACTIVE);
-        return ResourceResponseMapper.toDetail(resourceRepository.save(resource));
+        return toDetail(resourceRepository.save(resource));
     }
 
     @Transactional
@@ -103,14 +116,84 @@ public class ResourceManagementService {
             throw new ResourceConflictException("Resource status cannot be changed from " + resource.getStatus());
         }
         resource.setStatus(next);
-        return ResourceResponseMapper.toDetail(resourceRepository.save(resource));
+        return toDetail(resourceRepository.save(resource));
     }
 
-
     private void ensureNotUnderMaintenance(Resource resource) {
-        if (resource.getStatus() == ResourceStatus.UNDER_MAINTENANCE) {
+        LocalDateTime now = LocalDateTime.now();
+        if (resource.getStatus() == ResourceStatus.UNDER_MAINTENANCE
+                || maintenanceWindowRepository
+                        .existsByResourceIdAndStartTimeLessThanEqualAndEndTimeGreaterThan(
+                                resource.getId(), now, now)) {
             throw new ResourceConflictException("Resource status is managed by its maintenance windows");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<MaintenanceWindowResponse> listMaintenanceWindows(Authentication authentication, Long resourceId) {
+        ManagerContext actor = loadActor(authentication);
+        findManagedResource(actor, resourceId);
+        return maintenanceWindowRepository.findByResourceIdOrderByStartTimeAsc(resourceId).stream()
+                .map(MaintenanceWindowResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public MaintenanceWindowResponse createMaintenanceWindow(
+            Authentication authentication, Long resourceId, MaintenanceWindowWriteRequest request) {
+        ManagerContext actor = loadActor(authentication);
+        findManagedResource(actor, resourceId);
+        if (request.startTime() == null || request.endTime() == null
+                || !request.endTime().isAfter(request.startTime())) {
+            throw new ResourceRequestException("endTime must be after startTime");
+        }
+        if (resourceRepository.hasApprovedReservationOverlap(resourceId, request.startTime(), request.endTime())) {
+            throw new ResourceConflictException("Maintenance window overlaps an approved reservation");
+        }
+
+        MaintenanceWindow window = new MaintenanceWindow();
+        window.setResourceId(resourceId);
+        window.setStartTime(request.startTime());
+        window.setEndTime(request.endTime());
+        window.setReason(request.reason());
+        window.setCreatedBy(actor.user().getId());
+        return MaintenanceWindowResponse.from(maintenanceWindowRepository.save(window));
+    }
+
+    @Transactional
+    public void deleteMaintenanceWindow(Authentication authentication, Long resourceId, Long windowId) {
+        ManagerContext actor = loadActor(authentication);
+        findManagedResource(actor, resourceId);
+        MaintenanceWindow window = maintenanceWindowRepository.findByIdAndResourceId(windowId, resourceId)
+                .orElseThrow(() -> new ResourceNotFoundException(windowId));
+        maintenanceWindowRepository.delete(window);
+    }
+
+    private ResourceDetailResponse toDetail(Resource resource) {
+        return ResourceResponseMapper.toDetail(resource, effectiveStatus(resource));
+    }
+
+    private ResourceStatus effectiveStatus(Resource resource) {
+        LocalDateTime now = LocalDateTime.now();
+        return maintenanceWindowRepository.existsByResourceIdAndStartTimeLessThanEqualAndEndTimeGreaterThan(
+                        resource.getId(), now, now)
+                ? ResourceStatus.UNDER_MAINTENANCE
+                : resource.getStatus();
+    }
+
+    private ResourceStatus effectiveStatus(Resource resource, Set<Long> activeResourceIds) {
+        return activeResourceIds.contains(resource.getId())
+                ? ResourceStatus.UNDER_MAINTENANCE
+                : resource.getStatus();
+    }
+
+    private Set<Long> activeResourceIds(List<Resource> resources) {
+        List<Long> resourceIds = resources.stream().map(Resource::getId).toList();
+        if (resourceIds.isEmpty()) {
+            return Set.of();
+        }
+        return maintenanceWindowRepository.findActiveResourceIds(resourceIds, LocalDateTime.now()).stream()
+                .collect(Collectors.toSet());
     }
 
     private ManagerContext loadActor(Authentication authentication) {
