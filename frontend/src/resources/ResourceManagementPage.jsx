@@ -70,6 +70,10 @@ export default function ResourceManagementPage() {
   const [resources, setResources] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState(null)
+  const [maintenanceResource, setMaintenanceResource] = useState(null)
+  const [maintenanceWindows, setMaintenanceWindows] = useState([])
+  const [maintenanceForm, setMaintenanceForm] = useState({ startTime: '', endTime: '', reason: '' })
+  const [maintenanceLoading, setMaintenanceLoading] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -188,6 +192,67 @@ export default function ResourceManagementPage() {
     }
   }
 
+  const showMaintenance = async resource => {
+    if (maintenanceResource?.id === resource.id) {
+      setMaintenanceResource(null)
+      setMaintenanceWindows([])
+      return
+    }
+    setMaintenanceResource(resource)
+    setMaintenanceWindows([])
+    setMaintenanceLoading(true)
+    setError('')
+    try {
+      const { data } = await api.get(`/lab/resources/${resource.id}/maintenance`)
+      setMaintenanceWindows(data)
+    } catch (requestError) {
+      setError(errorMessage(requestError))
+    } finally {
+      setMaintenanceLoading(false)
+    }
+  }
+
+  const submitMaintenance = async event => {
+    event.preventDefault()
+    if (!maintenanceResource) return
+    setSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      const { id } = maintenanceResource
+      await api.post(`/lab/resources/${id}/maintenance`, {
+        ...maintenanceForm,
+        reason: maintenanceForm.reason || null,
+      })
+      setNotice('Maintenance window scheduled.')
+      setMaintenanceForm({ startTime: '', endTime: '', reason: '' })
+      const { data } = await api.get(`/lab/resources/${id}/maintenance`)
+      setMaintenanceWindows(data)
+      await refresh()
+    } catch (requestError) {
+      setError(errorMessage(requestError))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const deleteMaintenance = async maintenanceWindow => {
+    if (!maintenanceResource) return
+    if (!window.confirm('Delete this maintenance window?')) return
+    setError('')
+    setNotice('')
+    try {
+      const { id } = maintenanceResource
+      await api.delete(`/lab/resources/${id}/maintenance/${maintenanceWindow.id}`)
+      setNotice('Maintenance window deleted.')
+      const { data } = await api.get(`/lab/resources/${id}/maintenance`)
+      setMaintenanceWindows(data)
+      await refresh()
+    } catch (requestError) {
+      setError(errorMessage(requestError))
+    }
+  }
+
   return (
     <main>
       <h1>Manage resources</h1>
@@ -278,9 +343,61 @@ export default function ResourceManagementPage() {
               {resource.status === 'UNAVAILABLE' && (
                 <button type="button" onClick={() => changeStatus(resource, 'available')}>Mark available</button>
               )}
+              <button type="button" onClick={() => showMaintenance(resource)}>
+                {maintenanceResource?.id === resource.id ? 'Hide maintenance' : 'Manage maintenance'}
+              </button>
             </li>
           ))}
         </ul>
+        {maintenanceResource && (
+          <section aria-label={`Maintenance for ${maintenanceResource.name}`}>
+            <h3>Maintenance: {maintenanceResource.name}</h3>
+            <form onSubmit={submitMaintenance}>
+              <label>
+                Starts
+                <input
+                  type="datetime-local"
+                  value={maintenanceForm.startTime}
+                  onChange={event => setMaintenanceForm(current => ({ ...current, startTime: event.target.value }))}
+                  required
+                />
+              </label>
+              <label>
+                Ends
+                <input
+                  type="datetime-local"
+                  value={maintenanceForm.endTime}
+                  onChange={event => setMaintenanceForm(current => ({ ...current, endTime: event.target.value }))}
+                  required
+                />
+              </label>
+              <label>
+                Reason (optional)
+                <textarea
+                  value={maintenanceForm.reason}
+                  onChange={event => setMaintenanceForm(current => ({ ...current, reason: event.target.value }))}
+                />
+              </label>
+              <button type="submit" disabled={saving}>
+                {saving ? 'Scheduling...' : 'Schedule maintenance'}
+              </button>
+            </form>
+            <h4>Scheduled windows</h4>
+            {maintenanceLoading && <p role="status">Loading maintenance windows...</p>}
+            {!maintenanceLoading && maintenanceWindows.length === 0 && <p>No maintenance windows scheduled.</p>}
+            <ul>
+              {maintenanceWindows.map(maintenanceWindow => (
+                <li key={maintenanceWindow.id}>
+                  <p>
+                    {maintenanceWindow.startTime.replace('T', ' ')} – {maintenanceWindow.endTime.replace('T', ' ')}
+                  </p>
+                  {maintenanceWindow.reason && <p>{maintenanceWindow.reason}</p>}
+                  <button type="button" onClick={() => deleteMaintenance(maintenanceWindow)}>Delete window</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </section>
     </main>
   )
