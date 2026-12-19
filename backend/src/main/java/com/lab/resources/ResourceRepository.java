@@ -1,10 +1,12 @@
 package com.lab.resources;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ResourceRepository extends JpaRepository<Resource, Long>, JpaSpecificationExecutor<Resource> {
     Optional<Resource> findByIdAndDeletedFalse(Long id);
@@ -16,4 +18,19 @@ public interface ResourceRepository extends JpaRepository<Resource, Long>, JpaSp
     List<Resource> findByDeletedFalseAndStatusNotOrderByNameAsc(ResourceStatus status);
 
     List<Resource> findByDepartmentIdAndDeletedFalse(Long departmentId);
+
+    @Query(value = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM reservations r
+                WHERE r.resource_id = :resourceId
+                  AND r.status = 'APPROVED'
+                  AND r.start_time < :windowEnd
+                  AND r.end_time > :windowStart
+            )
+            """, nativeQuery = true)
+    boolean hasApprovedReservationOverlap(
+            @Param("resourceId") Long resourceId,
+            @Param("windowStart") LocalDateTime windowStart,
+            @Param("windowEnd") LocalDateTime windowEnd);
 }
