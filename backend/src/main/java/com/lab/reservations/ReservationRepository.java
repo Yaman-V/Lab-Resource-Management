@@ -1,5 +1,6 @@
 package com.lab.reservations;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -8,4 +9,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     List<Reservation> findByUserIdOrderByStartTimeDesc(Long userId);
 
     Optional<Reservation> findByIdAndUserId(Long id, Long userId);
+
+    boolean existsByResourceIdAndStatusAndStartTimeLessThanAndEndTimeGreaterThan(
+            Long resourceId, ReservationStatus status, LocalDateTime end, LocalDateTime start);
 }
