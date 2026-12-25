@@ -103,6 +103,14 @@ The registration page comes with the JSP frontend; until then, use the API (back
 4. Change your password by adding `"currentPassword":"Password123!","newPassword":"NewSecret1!"` to the same body. A wrong or missing current password returns `400` (`WRONG_CURRENT_PASSWORD`) and changes nothing.
 5. Email, role, faculty, department and university ID cannot be changed here; extra fields are ignored.
 
+## Manage users (system admin)
+
+1. Log in as `admin@univ.edu` and keep the cookie (`curl -c admin.txt ...` as in the profile steps).
+2. `curl -b admin.txt http://localhost:8080/api/admin/users` lists every user that is not deleted.
+3. Log in as `student2@univ.edu` in a second cookie file, then block them: `curl -b admin.txt -X POST http://localhost:8080/api/admin/users/5/block`. Their next request returns `401` (`SESSION_ENDED`) and they cannot log in again.
+4. `POST .../users/5/unblock` lets them log in again; `curl -b admin.txt -X DELETE http://localhost:8080/api/admin/users/5` soft-deletes them (`204`) and ends their session the same way.
+5. Admins cannot block, unblock or delete their own account (`400`, `OWN_ACCOUNT`); an unknown or deleted user returns `404`. Other roles get `403`.
+
 ## Seed accounts (password for all: `Password123!`)
 
 | Email                                | Role              | Notes                            |
