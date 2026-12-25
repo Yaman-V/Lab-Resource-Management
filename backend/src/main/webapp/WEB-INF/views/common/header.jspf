@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><c:out value="${title}"/> &middot; Lab Reservations</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/api.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="/">Lab Reservations</a>
+    <c:if test="${not empty pageContext.request.remoteUser}">
+        <nav>
+            <a href="/">Home</a>
+            <%-- Slices add links to their pages here. --%>
+        </nav>
+        <span class="who"><c:out value="${pageContext.request.remoteUser}"/></span>
+        <button type="button" id="logout">Log out</button>
+    </c:if>
+</header>
+<main>

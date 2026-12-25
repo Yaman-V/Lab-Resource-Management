@@ -6,6 +6,10 @@ spring:
   jpa:
     hibernate.ddl-auto: validate   # schema comes ONLY from Flyway; a mismatch fails at startup
     open-in-view: false
+  mvc:
+    view:                          # a controller returning "identity/login" renders WEB-INF/views/identity/login.jsp
+      prefix: /WEB-INF/views/
+      suffix: .jsp
   flyway:
     out-of-order: true             # slices add migrations in their own number block
   servlet:
