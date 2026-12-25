@@ -5,6 +5,7 @@ document.getElementById('login-form').addEventListener('submit', async event => 
     if (response?.ok) {
         location.href = '/';
     } else {
+        document.querySelector('.notice')?.remove();
         document.getElementById('login-error').hidden = false;
     }
 });

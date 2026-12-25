@@ -22,4 +22,11 @@ class IdentityPageControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(forwardedUrl("/WEB-INF/views/identity/login.jsp"));
     }
+
+    @Test
+    void showsRegisterPageWithoutLogin() throws Exception {
+        mvc.perform(get("/register"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/WEB-INF/views/identity/register.jsp"));
+    }
 }

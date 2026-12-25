@@ -19,3 +19,9 @@ document.getElementById('logout')?.addEventListener('click', async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     location.href = '/login';
 });
+
+// Shows an API error and its details, one per line, in the given element.
+function showError(element, error) {
+    element.textContent = [error.message, ...(error.details ?? [])].join('\n');
+    element.hidden = false;
+}

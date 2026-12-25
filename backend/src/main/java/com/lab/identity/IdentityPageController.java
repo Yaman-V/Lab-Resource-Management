@@ -10,4 +10,9 @@ class IdentityPageController {
     String login() {
         return "identity/login";
     }
+
+    @GetMapping("/register")
+    String register() {
+        return "identity/register";
+    }
 }

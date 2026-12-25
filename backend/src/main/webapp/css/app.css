@@ -16,5 +16,6 @@ label { display: block; margin-bottom: 12px; font-weight: 500; }
 input, select, textarea { display: block; width: 100%; margin-top: 4px; padding: 8px; font: inherit; border: 1px solid #cbd2d9; border-radius: 4px; }
 button { padding: 8px 16px; font: inherit; color: #fff; background: #1d4ed8; border: 0; border-radius: 4px; cursor: pointer; }
 .topbar button { background: transparent; border: 1px solid #fff; }
-.error { color: #b91c1c; }
+.error { color: #b91c1c; white-space: pre-line; }
+.notice { color: #166534; }
 [hidden] { display: none !important; }
