@@ -25,6 +25,14 @@ td select { margin: 0; }
 .actions button { margin-right: 8px; }
 .danger { background: #b91c1c; }
 button:disabled { opacity: .5; cursor: default; }
+.inline { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 16px; }
+.inline label { flex: 1; margin: 0; }
+.faculty { padding-top: 16px; border-top: 1px solid #e4e7eb; }
+.item-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.item-title h2 { margin: 0; }
+.item-title button, .departments button { padding: 4px 10px; font-size: .85rem; font-weight: normal; }
+.departments button { margin-left: 8px; }
+.departments li { margin: 6px 0; }
 .details { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
 .details dt { font-weight: 500; }
 .details dd { margin: 0; }

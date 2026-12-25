@@ -25,4 +25,9 @@ class IdentityPageController {
     String users() {
         return "identity/users";
     }
+
+    @GetMapping("/admin/faculties")
+    String faculties() {
+        return "identity/faculties";
+    }
 }
