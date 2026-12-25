@@ -1,6 +1,6 @@
 # Lab Reservation System (SE432)
 
-Spring Boot 3.5.7 (Java 21) + PostgreSQL 18 + React 18 (Vite). Read `docs/CONTEXT.md` and the REAME
+Spring Boot 3.5.7 (Java 21) + PostgreSQL 18, with JSP pages served by the backend. Read `docs/CONTEXT.md` and this README before starting.
 
 ## Team tools and versions
 
@@ -11,10 +11,6 @@ Spring Boot 3.5.7 (Java 21) + PostgreSQL 18 + React 18 (Vite). Read `docs/CONTEX
 | Spring Boot       | 3.5.7 (set in `backend/pom.xml`)                                |
 | PostgreSQL        | 18, running as a local Windows service                          |
 | DBeaver           | Optional GUI for connecting to PostgreSQL and running setup SQL |
-| Node.js           | 22.17.0                                                         |
-| npm               | 10.9.2                                                          |
-| React / React DOM | 18.3.1                                                          |
-| Vite              | 5.x                                                             |
 
 Docker is not required for this setup. Use the same PostgreSQL version and local database settings as the rest of the team.
 
@@ -49,30 +45,32 @@ These are local development credentials and must match `backend/src/main/resourc
 1. Open the `backend` folder in IntelliJ.
 2. Set the project SDK to JDK 21 and allow IntelliJ to import the Maven project from `pom.xml`.
 3. Open `src/main/java/com/lab/LabReservationApplication.java` and run its `main()` method.
-4. Wait for `Started LabReservationApplication` in the Run window. The API listens on `http://localhost:8080`.
+4. Wait for `Started LabReservationApplication` in the Run window, then open `http://localhost:8080`. The pages and the API are both served from there.
 
-### 3. Run the frontend
-
-In a terminal opened in `frontend`, install dependencies once and start Vite:
-
-```bash
-npm install
-npm run dev
-```
-
-Open the URL Vite prints (usually `http://localhost:5173`). Keep the PostgreSQL service, backend, and frontend running while using the app.
+If the pages answer 404 while the API works, set the run configuration's working directory to the `backend` folder (the JSP files are found relative to it).
 
 ## Run it again later
 
-Start the PostgreSQL Windows service, run `LabReservationApplication` in IntelliJ, then run `npm run dev` in `frontend`. `npm install` is only needed again if frontend dependencies change.
+Start the PostgreSQL Windows service, then run `LabReservationApplication` in IntelliJ.
+
+## Log in and out
+
+1. Open `http://localhost:8080`; you are sent to the login page.
+2. Log in as `student1@univ.edu` (password `Password123!`). The home page opens with your email and a **Log out** button in the top bar.
+3. As that student, open `http://localhost:8080/admin/users`: the page answers **403 Forbidden**.
+4. Click **Log out**; you are back on the login page, and opening `/` sends you there again.
 
 ## Browse the resource catalog
 
-1. Start the backend and frontend as described above.
+> This page is being rebuilt in JSP. Until it returns, use `GET /api/resources` and `GET /api/resources/{id}`.
+
+1. Start the backend as described above.
 2. Open `/resources` in the browser; the catalog is available without signing in.
 3. Open a resource to view its details and status. Soft-deleted and `INACTIVE` resources are hidden; `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
 
 ## Manage resources
+
+> This page is being rebuilt in JSP. Until it returns, use the API under `/api/lab/resources`.
 
 1. Sign in as `labadmin@univ.edu` (password: `Password123!`) and open **Manage resources** from the home page.
 2. Create and edit resources, switching the type-specific fields between laboratory, workstation, equipment, and meeting-room resources.
@@ -107,7 +105,7 @@ The registration page comes with the JSP frontend; until then, use the API (back
 
 1. Log in as `admin@univ.edu` and keep the cookie (`curl -c admin.txt ...` as in the profile steps).
 2. `curl -b admin.txt http://localhost:8080/api/admin/users` lists every user that is not deleted.
-3. Log in as `student2@univ.edu` in a second cookie file, then block them: `curl -b admin.txt -X POST http://localhost:8080/api/admin/users/5/block`. Their next request returns `401` (`SESSION_ENDED`) and they cannot log in again.
+3. Log in as `student2@univ.edu` in a second cookie file, then block them: `curl -b admin.txt -X POST http://localhost:8080/api/admin/users/5/block`. Their next API request returns `401` (`SESSION_ENDED`), their next page load goes to the login page, and they cannot log in again.
 4. `POST .../users/5/unblock` lets them log in again; `curl -b admin.txt -X DELETE http://localhost:8080/api/admin/users/5` soft-deletes them (`204`) and ends their session the same way.
 5. Change a role: `curl -b admin.txt -X PUT -H "Content-Type: application/json" http://localhost:8080/api/admin/users/3/role -d '{"role":"LAB_ADMIN"}'`. The user's open session ends at once; after logging in again they manage their own department's resources.
 6. Admins cannot block, unblock, delete or change the role of their own account (`400`, `OWN_ACCOUNT`); an unknown or deleted user returns `404`. Other roles get `403`.
@@ -153,5 +151,8 @@ backend/               Spring Boot (package com.lab)
   reservations/        slice: Khalid
   search/              slice: (built last)
   src/main/resources/db/migration/   V1 schema, V2 seed, then slice blocks (see CONTEXT)
-frontend/src/          api.js, AuthContext.jsx, App.jsx (layout + guards); slices add folders: identity/ resources/ reservations/ search/
+backend/src/main/webapp/
+  WEB-INF/views/       JSP pages: common/ (prelude, header, footer), home.jsp, error.jsp; slices add folders: identity/ resources/ reservations/ search/
+  css/app.css          shared styles
+  js/api.js            shared fetch helper for the JSON API; slices add folders: js/identity/ js/resources/ ...
 ```
