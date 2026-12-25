@@ -1,34 +1,45 @@
 package com.lab.identity;
 
+import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Login/logout are handled by Spring Security (see SecurityConfig).
- * Registration: Identity slice.
- */
+/** Login/logout are handled by Spring Security (see SecurityConfig). */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
-    // This is a DTO
-    public record MeResponse(Long id, String fullName, String email, Role role) {
-    }
-
     private final UserRepository users;
+    private final RegistrationService registrationService;
 
-    public AuthController(UserRepository users) {
+    public AuthController(UserRepository users, RegistrationService registrationService) {
         this.users = users;
+        this.registrationService = registrationService;
     }
 
     @GetMapping("/me")
-    MeResponse me(Authentication auth) {
-        User u = users.findByEmail(auth.getName())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)); // 401
-        return new MeResponse(u.getId(), u.getFullName(), u.getEmail(), u.getRole()); // should we return a response
-                                                                                      // entity, later? // For later
+    AccountResponse me(Authentication auth) {
+        return users.findByEmail(auth.getName())
+                .map(AccountResponse::from)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    }
+
+    /** The registration form's faculty and department choices. Served on the register path because it is public. */
+    @GetMapping("/register")
+    List<FacultyOption> registrationOptions() {
+        return registrationService.listFacultyOptions();
+    }
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    AccountResponse register(@Valid @RequestBody RegistrationRequest request) {
+        return registrationService.register(request);
     }
 }

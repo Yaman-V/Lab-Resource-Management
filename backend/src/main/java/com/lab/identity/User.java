@@ -2,6 +2,7 @@ package com.lab.identity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 /** Shared entity. Identity slice adds setters/fields as needed; others only read it. */
 @Entity
@@ -18,9 +19,26 @@ public class User {
     @Enumerated(EnumType.STRING) private Role role;
     @Enumerated(EnumType.STRING) private UserStatus status;
     private boolean deleted;
+    @Column(insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
     protected User() {}
+
+    User(String fullName, String email, String passwordHash, String universityId,
+         Long facultyId, Long departmentId, Role role) {
+        this.fullName = fullName;
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.universityId = universityId;
+        this.facultyId = facultyId;
+        this.departmentId = departmentId;
+        this.role = role;
+        this.status = UserStatus.ACTIVE;
+    }
+
+    static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
 
     public Long getId() { return id; }
     public String getFullName() { return fullName; }
