@@ -112,6 +112,13 @@ The same through the API:
 
 ## Manage users (system admin)
 
+1. Log in as `admin@univ.edu` and click **Users** in the top bar (only system admins see it; other roles get "403 Forbidden" on `/admin/users`).
+2. Click **Block** next to a user: their status turns Blocked and their next page load sends them to the login page. **Unblock** reverses it.
+3. Pick another role in the user's **Role** list; it is saved at once and the user has to log in again.
+4. Click **Delete** and confirm: the user disappears from the list (soft delete) and their session ends. Your own row is greyed out because you cannot change your own account.
+
+The same through the API:
+
 1. Log in as `admin@univ.edu` and keep the cookie (`curl -c admin.txt ...` as in the profile steps).
 2. `curl -b admin.txt http://localhost:8080/api/admin/users` lists every user that is not deleted.
 3. Log in as `student2@univ.edu` in a second cookie file, then block them: `curl -b admin.txt -X POST http://localhost:8080/api/admin/users/5/block`. Their next API request returns `401` (`SESSION_ENDED`), their next page load goes to the login page, and they cannot log in again.
