@@ -30,4 +30,9 @@ class IdentityPageController {
     String faculties() {
         return "identity/faculties";
     }
+
+    @GetMapping("/admin/settings")
+    String settings() {
+        return "identity/settings";
+    }
 }
