@@ -109,7 +109,8 @@ The registration page comes with the JSP frontend; until then, use the API (back
 2. `curl -b admin.txt http://localhost:8080/api/admin/users` lists every user that is not deleted.
 3. Log in as `student2@univ.edu` in a second cookie file, then block them: `curl -b admin.txt -X POST http://localhost:8080/api/admin/users/5/block`. Their next request returns `401` (`SESSION_ENDED`) and they cannot log in again.
 4. `POST .../users/5/unblock` lets them log in again; `curl -b admin.txt -X DELETE http://localhost:8080/api/admin/users/5` soft-deletes them (`204`) and ends their session the same way.
-5. Admins cannot block, unblock or delete their own account (`400`, `OWN_ACCOUNT`); an unknown or deleted user returns `404`. Other roles get `403`.
+5. Change a role: `curl -b admin.txt -X PUT -H "Content-Type: application/json" http://localhost:8080/api/admin/users/3/role -d '{"role":"LAB_ADMIN"}'`. The user's open session ends at once; after logging in again they manage their own department's resources.
+6. Admins cannot block, unblock, delete or change the role of their own account (`400`, `OWN_ACCOUNT`); an unknown or deleted user returns `404`. Other roles get `403`.
 
 ## Manage faculties and departments (system admin)
 
