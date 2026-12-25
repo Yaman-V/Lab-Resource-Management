@@ -125,6 +125,13 @@ The registration page comes with the JSP frontend; until then, use the API (back
 2. Update all three at once: `curl -b admin.txt -X PUT -H "Content-Type: application/json" http://localhost:8080/api/admin/settings -d '{"slotMinutes":15,"maxBookingHours":2,"sameDayOnly":false}'`.
 3. Invalid values return `400`: `slotMinutes` must be 5, 10, 15, 20, 30 or 60, and `maxBookingHours` must be 1-24.
 
+## Search resources
+
+1. Log in as any user (e.g. `student1@univ.edu`, cookie in `student.txt`).
+2. `curl -b student.txt "http://localhost:8080/api/search/resources?type=SCIENTIFIC_EQUIPMENT"` returns the oscilloscope and the spectrometer.
+3. Combine filters (all optional, joined with AND): `name`, `type`, `departmentId`, `location`, `minCapacity`, and `specs` (free text over the description, supported activities, computer specs/software/OS, equipment model and room facilities), e.g. `?departmentId=1&minCapacity=12` or `?specs=ubuntu`.
+4. Inactive and deleted resources never appear; a resource inside a maintenance window shows `UNDER_MAINTENANCE`. Invalid values (e.g. `type=SPACESHIP`, `minCapacity=0`) return `400`.
+
 ## Seed accounts (password for all: `Password123!`)
 
 | Email                                | Role              | Notes                            |
