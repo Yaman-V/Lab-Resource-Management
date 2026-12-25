@@ -111,6 +111,13 @@ The registration page comes with the JSP frontend; until then, use the API (back
 4. `POST .../users/5/unblock` lets them log in again; `curl -b admin.txt -X DELETE http://localhost:8080/api/admin/users/5` soft-deletes them (`204`) and ends their session the same way.
 5. Admins cannot block, unblock or delete their own account (`400`, `OWN_ACCOUNT`); an unknown or deleted user returns `404`. Other roles get `403`.
 
+## Manage faculties and departments (system admin)
+
+1. With the admin cookie from above, `curl -b admin.txt http://localhost:8080/api/admin/faculties` lists the faculties with their departments.
+2. Create a faculty: `curl -b admin.txt -H "Content-Type: application/json" http://localhost:8080/api/admin/faculties -d '{"name":"Medicine"}'` (`201`; a name already taken returns `409`).
+3. Add a department to it: `POST /api/admin/faculties/{id}/departments` with `{"name":"Nursing"}`. Rename with `PUT /api/admin/faculties/{id}` or `PUT /api/admin/departments/{id}` and the same body.
+4. `DELETE /api/admin/departments/{id}` and `DELETE /api/admin/faculties/{id}` only work while nothing uses them: a department with users or resources, or a faculty with departments or users, returns `409`. Soft-deleted users and resources still count, since they keep their history.
+
 ## Seed accounts (password for all: `Password123!`)
 
 | Email                                | Role              | Notes                            |
