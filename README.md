@@ -95,6 +95,12 @@ The same through the API:
 
 ## View and update your profile
 
+1. Log in and click **Profile** in the top bar: your account details are shown with your faculty and department.
+2. Change your name and click **Save**; "Your profile was saved" appears.
+3. To change your password, fill in **Current password** and **New password**. Filling only one of them is refused. A wrong current password shows "The current password is incorrect" and changes nothing. Leave both empty to keep your password.
+
+The same through the API:
+
 1. Log in and keep the session cookie:
    ```bash
    curl -c cookies.txt --data-urlencode "email=student1@univ.edu" --data-urlencode "password=Password123!" http://localhost:8080/api/auth/login
