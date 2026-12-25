@@ -86,6 +86,17 @@ class AccountStatusFilterTest {
         assertThat(chain.getRequest()).isNotNull();
     }
 
+    @Test
+    void sendsPageRequestsOfEndedSessionsToLogin() throws Exception {
+        student.setStatus(UserStatus.BLOCKED);
+
+        runFilter("/profile");
+
+        assertThat(chain.getRequest()).isNull();
+        assertThat(session.isInvalid()).isTrue();
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login");
+    }
+
     private void assertSessionEnded() throws Exception {
         runFilter();
 
@@ -97,7 +108,11 @@ class AccountStatusFilterTest {
     }
 
     private void runFilter() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/profile");
+        runFilter("/api/profile");
+    }
+
+    private void runFilter(String path) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
         request.setSession(session);
         filter.doFilter(request, response, chain);
     }

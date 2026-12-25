@@ -45,6 +45,10 @@ class AccountStatusFilter extends OncePerRequestFilter {
             session.invalidate();
         }
         SecurityContextHolder.clearContext();
+        if (!request.getRequestURI().startsWith("/api/")) {
+            response.sendRedirect("/login");
+            return;
+        }
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         objectMapper.writeValue(response.getOutputStream(), new ApiError("SESSION_ENDED",
