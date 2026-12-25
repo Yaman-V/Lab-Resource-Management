@@ -44,4 +44,23 @@ class IdentityPageControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(forwardedUrl("/WEB-INF/views/identity/profile.jsp"));
     }
+
+    @Test
+    void sendsLoggedOutVisitorsOfUsersPageToLogin() throws Exception {
+        mvc.perform(get("/admin/users")).andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    @WithMockUser(roles = "SYSTEM_ADMIN")
+    void showsUsersPageToSystemAdmin() throws Exception {
+        mvc.perform(get("/admin/users"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/WEB-INF/views/identity/users.jsp"));
+    }
+
+    @Test
+    @WithMockUser(roles = "LAB_ADMIN")
+    void keepsUsersPageFromOtherRoles() throws Exception {
+        mvc.perform(get("/admin/users")).andExpect(status().isForbidden());
+    }
 }

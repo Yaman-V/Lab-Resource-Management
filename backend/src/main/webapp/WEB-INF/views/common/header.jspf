@@ -14,6 +14,9 @@
         <nav>
             <a href="/">Home</a>
             <a href="/profile">Profile</a>
+            <c:if test="${pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
+                <a href="/admin/users">Users</a>
+            </c:if>
             <%-- Slices add links to their pages here. --%>
         </nav>
         <span class="who"><c:out value="${pageContext.request.remoteUser}"/></span>

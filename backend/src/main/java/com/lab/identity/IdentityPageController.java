@@ -20,4 +20,9 @@ class IdentityPageController {
     String profile() {
         return "identity/profile";
     }
+
+    @GetMapping("/admin/users")
+    String users() {
+        return "identity/users";
+    }
 }
