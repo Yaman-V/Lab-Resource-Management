@@ -80,7 +80,10 @@ Start the PostgreSQL Windows service, then run `LabReservationApplication` in In
 
 ## Register an account
 
-The registration page comes with the JSP frontend; until then, use the API (backend running):
+1. Open `http://localhost:8080/register` (or **Register** on the login page). Fill in the form; the department list follows the chosen faculty.
+2. Submit: you land on the login page with "Your account was created". Registering the same email again shows "This email is already registered"; a password under 8 characters is refused.
+
+The same through the API:
 
 1. `GET http://localhost:8080/api/auth/register` lists the faculties with their departments.
 2. Register as a student or faculty member:
