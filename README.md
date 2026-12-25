@@ -92,6 +92,17 @@ The registration page comes with the JSP frontend; until then, use the API (back
    Expect `201` with the new account. Sending it again returns `409` (`EMAIL_TAKEN`; the email is case-insensitive), a used university ID returns `409` (`UNIVERSITY_ID_TAKEN`), a department outside the chosen faculty returns `400` (`INVALID_DEPARTMENT`), and `LAB_ADMIN`/`SYSTEM_ADMIN` returns `400`.
 3. Log in with the new email and password; the email may be typed in any case.
 
+## View and update your profile
+
+1. Log in and keep the session cookie:
+   ```bash
+   curl -c cookies.txt --data-urlencode "email=student1@univ.edu" --data-urlencode "password=Password123!" http://localhost:8080/api/auth/login
+   ```
+2. `curl -b cookies.txt http://localhost:8080/api/profile` shows your account with faculty and department names.
+3. Change your name: `curl -b cookies.txt -X PUT -H "Content-Type: application/json" http://localhost:8080/api/profile -d '{"fullName":"Student Renamed"}'`.
+4. Change your password by adding `"currentPassword":"Password123!","newPassword":"NewSecret1!"` to the same body. A wrong or missing current password returns `400` (`WRONG_CURRENT_PASSWORD`) and changes nothing.
+5. Email, role, faculty, department and university ID cannot be changed here; extra fields are ignored.
+
 ## Seed accounts (password for all: `Password123!`)
 
 | Email                                | Role              | Notes                            |
