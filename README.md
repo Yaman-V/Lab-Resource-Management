@@ -141,6 +141,11 @@ The same through the API:
 
 ## Booking settings (system admin)
 
+1. Log in as `admin@univ.edu` and click **Settings** in the top bar (other roles get "403 Forbidden" on `/admin/settings`): the form shows the current slot length, longest booking and same-day rule.
+2. Change them and click **Save**; "The settings were saved" appears and the values stay after a reload.
+
+The same through the API:
+
 1. `curl -b admin.txt http://localhost:8080/api/admin/settings` returns `{"slotMinutes":30,"maxBookingHours":4,"sameDayOnly":true}`.
 2. Update all three at once: `curl -b admin.txt -X PUT -H "Content-Type: application/json" http://localhost:8080/api/admin/settings -d '{"slotMinutes":15,"maxBookingHours":2,"sameDayOnly":false}'`.
 3. Invalid values return `400`: `slotMinutes` must be 5, 10, 15, 20, 30 or 60, and `maxBookingHours` must be 1-24.
