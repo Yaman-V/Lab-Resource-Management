@@ -15,4 +15,9 @@ class IdentityPageController {
     String register() {
         return "identity/register";
     }
+
+    @GetMapping("/profile")
+    String profile() {
+        return "identity/profile";
+    }
 }

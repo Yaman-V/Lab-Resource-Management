@@ -2,6 +2,7 @@
 body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1f2933; background: #f5f7fa; }
 main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
 h1 { font-size: 1.6rem; margin: 0 0 16px; }
+h2 { font-size: 1.25rem; margin: 0 0 12px; }
 a { color: #1d4ed8; }
 
 .topbar { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: #1f2933; color: #fff; }
@@ -16,6 +17,10 @@ label { display: block; margin-bottom: 12px; font-weight: 500; }
 input, select, textarea { display: block; width: 100%; margin-top: 4px; padding: 8px; font: inherit; border: 1px solid #cbd2d9; border-radius: 4px; }
 button { padding: 8px 16px; font: inherit; color: #fff; background: #1d4ed8; border: 0; border-radius: 4px; cursor: pointer; }
 .topbar button { background: transparent; border: 1px solid #fff; }
+.details { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+.details dt { font-weight: 500; }
+.details dd { margin: 0; }
+.hint { color: #52606d; font-size: .9rem; }
 .error { color: #b91c1c; white-space: pre-line; }
 .notice { color: #166534; }
 [hidden] { display: none !important; }

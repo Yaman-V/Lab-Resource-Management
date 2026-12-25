@@ -13,6 +13,7 @@
     <c:if test="${not empty pageContext.request.remoteUser}">
         <nav>
             <a href="/">Home</a>
+            <a href="/profile">Profile</a>
             <%-- Slices add links to their pages here. --%>
         </nav>
         <span class="who"><c:out value="${pageContext.request.remoteUser}"/></span>
