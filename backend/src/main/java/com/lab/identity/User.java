@@ -1,11 +1,13 @@
 package com.lab.identity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.time.LocalDateTime;
 import java.util.Locale;
 
 /** Shared entity. Identity slice adds setters/fields as needed; others only read it. */
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class User {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -51,6 +53,8 @@ public class User {
     public Long getDepartmentId() { return departmentId; }
     public Role getRole() { return role; }
     public UserStatus getStatus() { return status; }
+    void setStatus(UserStatus status) { this.status = status; }
     public boolean isDeleted() { return deleted; }
+    void setDeleted(boolean deleted) { this.deleted = deleted; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

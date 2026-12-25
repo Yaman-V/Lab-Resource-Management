@@ -22,6 +22,10 @@ public class IdentityException extends RuntimeException {
         return new IdentityException(HttpStatus.UNAUTHORIZED, code, message);
     }
 
+    static IdentityException notFound(String code, String message) {
+        return new IdentityException(HttpStatus.NOT_FOUND, code, message);
+    }
+
     static IdentityException conflict(String code, String message) {
         return new IdentityException(HttpStatus.CONFLICT, code, message);
     }

@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /** Identity's own errors, in the shared {code, message, details} shape, without editing the shared handler. */
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -23,5 +24,11 @@ class IdentityExceptionHandler {
     ResponseEntity<ApiError> unreadableBody(HttpMessageNotReadableException ex) {
         return ResponseEntity.badRequest()
                 .body(new ApiError("MALFORMED_REQUEST", "The request body is missing or malformed", List.of()));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ApiError> invalidParameter(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.badRequest()
+                .body(new ApiError("INVALID_PARAMETER", "Invalid value for " + ex.getName(), List.of()));
     }
 }
