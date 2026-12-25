@@ -13,6 +13,7 @@
     <c:if test="${not empty pageContext.request.remoteUser}">
         <nav>
             <a href="/">Home</a>
+            <a href="/search">Search</a>
             <a href="/profile">Profile</a>
             <c:if test="${pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
                 <a href="/admin/users">Users</a>
