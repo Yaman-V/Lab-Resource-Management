@@ -30,6 +30,7 @@ class AuthControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean RegistrationService registrationService;
+    @MockitoBean FacultyManagementService facultyManagementService;
     @MockitoBean UserRepository users;
 
     @Test
@@ -99,8 +100,8 @@ class AuthControllerTest {
 
     @Test
     void servesRegistrationOptionsWithoutLogin() throws Exception {
-        when(registrationService.listFacultyOptions()).thenReturn(List.of(new FacultyOption(1L, "Engineering",
-                List.of(new FacultyOption.DepartmentOption(1L, "Software Engineering")))));
+        when(facultyManagementService.listFaculties()).thenReturn(List.of(new FacultyResponse(1L, "Engineering",
+                List.of(new DepartmentResponse(1L, 1L, "Software Engineering")))));
 
         mvc.perform(get("/api/auth/register"))
                 .andExpect(status().isOk())

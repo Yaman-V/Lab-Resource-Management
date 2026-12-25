@@ -9,8 +9,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.lab.identity.FacultyOption.DepartmentOption;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -20,11 +18,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 class RegistrationServiceTest {
     private final UserRepository users = mock(UserRepository.class);
-    private final FacultyRepository faculties = mock(FacultyRepository.class);
     private final DepartmentRepository departments = mock(DepartmentRepository.class);
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
     private final RegistrationService service =
-            new RegistrationService(users, faculties, departments, passwordEncoder);
+            new RegistrationService(users, departments, passwordEncoder);
 
     @BeforeEach
     void departmentBelongsToFaculty() {
@@ -72,25 +69,6 @@ class RegistrationServiceTest {
         assertRejected(request, HttpStatus.BAD_REQUEST, "INVALID_DEPARTMENT");
     }
 
-    @Test
-    void groupsDepartmentsUnderTheirFaculty() {
-        List<Faculty> facultiesByName = List.of(
-                faculty(3L, "Arts"), faculty(1L, "Engineering"), faculty(2L, "Science"));
-        List<Department> departmentsByName = List.of(
-                department(30L, 2L, "Chemistry"),
-                department(20L, 1L, "Computer Engineering"),
-                department(10L, 1L, "Software Engineering"));
-        when(faculties.findAllByOrderByNameAsc()).thenReturn(facultiesByName);
-        when(departments.findAllByOrderByNameAsc()).thenReturn(departmentsByName);
-
-        assertThat(service.listFacultyOptions()).containsExactly(
-                new FacultyOption(3L, "Arts", List.of()),
-                new FacultyOption(1L, "Engineering", List.of(
-                        new DepartmentOption(20L, "Computer Engineering"),
-                        new DepartmentOption(10L, "Software Engineering"))),
-                new FacultyOption(2L, "Science", List.of(new DepartmentOption(30L, "Chemistry"))));
-    }
-
     private void assertRejected(RegistrationRequest request, HttpStatus status, String code) {
         assertThatThrownBy(() -> service.register(request))
                 .isInstanceOfSatisfying(IdentityException.class, ex -> {
@@ -102,20 +80,5 @@ class RegistrationServiceTest {
 
     private static RegistrationRequest request(String email, Role role) {
         return new RegistrationRequest(" New Student ", email, "Secret123!", " S9999 ", 1L, 10L, role);
-    }
-
-    private static Faculty faculty(Long id, String name) {
-        Faculty faculty = mock(Faculty.class);
-        when(faculty.getId()).thenReturn(id);
-        when(faculty.getName()).thenReturn(name);
-        return faculty;
-    }
-
-    private static Department department(Long id, Long facultyId, String name) {
-        Department department = mock(Department.class);
-        when(department.getId()).thenReturn(id);
-        when(department.getFacultyId()).thenReturn(facultyId);
-        when(department.getName()).thenReturn(name);
-        return department;
     }
 }

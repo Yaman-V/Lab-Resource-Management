@@ -18,10 +18,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class AuthController {
     private final UserRepository users;
     private final RegistrationService registrationService;
+    private final FacultyManagementService facultyManagementService;
 
-    public AuthController(UserRepository users, RegistrationService registrationService) {
+    public AuthController(UserRepository users, RegistrationService registrationService,
+                          FacultyManagementService facultyManagementService) {
         this.users = users;
         this.registrationService = registrationService;
+        this.facultyManagementService = facultyManagementService;
     }
 
     @GetMapping("/me")
@@ -33,8 +36,8 @@ public class AuthController {
 
     /** The registration form's faculty and department choices. Served on the register path because it is public. */
     @GetMapping("/register")
-    List<FacultyOption> registrationOptions() {
-        return registrationService.listFacultyOptions();
+    List<FacultyResponse> registrationOptions() {
+        return facultyManagementService.listFaculties();
     }
 
     @PostMapping("/register")
