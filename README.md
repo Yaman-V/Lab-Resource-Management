@@ -152,6 +152,11 @@ The same through the API:
 
 ## Search resources
 
+1. Log in as any user and click **Search** in the top bar. All visible resources are listed.
+2. Fill in any filters (name, type, department, location, minimum capacity, specifications such as `ubuntu`) and click **Search**; only resources matching all of them remain. The filters stay in the address bar, so refresh and Back keep the search.
+
+The same through the API:
+
 1. Log in as any user (e.g. `student1@univ.edu`, cookie in `student.txt`).
 2. `curl -b student.txt "http://localhost:8080/api/search/resources?type=SCIENTIFIC_EQUIPMENT"` returns the oscilloscope and the spectrometer.
 3. Combine filters (all optional, joined with AND): `name`, `type`, `departmentId`, `location`, `minCapacity`, and `specs` (free text over the description, supported activities, computer specs/software/OS, equipment model and room facilities), e.g. `?departmentId=1&minCapacity=12` or `?specs=ubuntu`.
