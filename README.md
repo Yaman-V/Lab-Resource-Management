@@ -80,6 +80,18 @@ Start the PostgreSQL Windows service, run `LabReservationApplication` in Intelli
 4. The lab admin can manage only their department. A system admin can manage resources across departments and must provide a department ID when creating one.
 5. Open **Manage maintenance** for a resource to list, schedule, or delete maintenance windows. A window overlapping an approved reservation is rejected; while a window is active, the resource displays `UNDER_MAINTENANCE` and returns to its saved status when the window ends.
 
+## Register an account
+
+The registration page comes with the JSP frontend; until then, use the API (backend running):
+
+1. `GET http://localhost:8080/api/auth/register` lists the faculties with their departments.
+2. Register as a student or faculty member:
+   ```bash
+   curl -i -H "Content-Type: application/json" http://localhost:8080/api/auth/register -d '{"fullName":"Lina Haddad","email":"lina@univ.edu","password":"Secret123!","universityId":"S1001","facultyId":1,"departmentId":1,"role":"STUDENT"}'
+   ```
+   Expect `201` with the new account. Sending it again returns `409` (`EMAIL_TAKEN`; the email is case-insensitive), a used university ID returns `409` (`UNIVERSITY_ID_TAKEN`), a department outside the chosen faculty returns `400` (`INVALID_DEPARTMENT`), and `LAB_ADMIN`/`SYSTEM_ADMIN` returns `400`.
+3. Log in with the new email and password; the email may be typed in any case.
+
 ## Seed accounts (password for all: `Password123!`)
 
 | Email                                | Role              | Notes                            |
