@@ -119,6 +119,12 @@ The registration page comes with the JSP frontend; until then, use the API (back
 3. Add a department to it: `POST /api/admin/faculties/{id}/departments` with `{"name":"Nursing"}`. Rename with `PUT /api/admin/faculties/{id}` or `PUT /api/admin/departments/{id}` and the same body.
 4. `DELETE /api/admin/departments/{id}` and `DELETE /api/admin/faculties/{id}` only work while nothing uses them: a department with users or resources, or a faculty with departments or users, returns `409`. Soft-deleted users and resources still count, since they keep their history.
 
+## Booking settings (system admin)
+
+1. `curl -b admin.txt http://localhost:8080/api/admin/settings` returns `{"slotMinutes":30,"maxBookingHours":4,"sameDayOnly":true}`.
+2. Update all three at once: `curl -b admin.txt -X PUT -H "Content-Type: application/json" http://localhost:8080/api/admin/settings -d '{"slotMinutes":15,"maxBookingHours":2,"sameDayOnly":false}'`.
+3. Invalid values return `400`: `slotMinutes` must be 5, 10, 15, 20, 30 or 60, and `maxBookingHours` must be 1-24.
+
 ## Seed accounts (password for all: `Password123!`)
 
 | Email                                | Role              | Notes                            |
