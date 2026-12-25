@@ -18,6 +18,10 @@ public class IdentityException extends RuntimeException {
         return new IdentityException(HttpStatus.BAD_REQUEST, code, message);
     }
 
+    static IdentityException unauthorized(String code, String message) {
+        return new IdentityException(HttpStatus.UNAUTHORIZED, code, message);
+    }
+
     static IdentityException conflict(String code, String message) {
         return new IdentityException(HttpStatus.CONFLICT, code, message);
     }

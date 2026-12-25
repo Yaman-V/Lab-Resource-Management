@@ -42,8 +42,10 @@ public class User {
 
     public Long getId() { return id; }
     public String getFullName() { return fullName; }
+    void setFullName(String fullName) { this.fullName = fullName; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
+    void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public String getUniversityId() { return universityId; }
     public Long getFacultyId() { return facultyId; }
     public Long getDepartmentId() { return departmentId; }
