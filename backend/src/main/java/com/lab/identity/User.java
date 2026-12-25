@@ -52,6 +52,7 @@ public class User {
     public Long getFacultyId() { return facultyId; }
     public Long getDepartmentId() { return departmentId; }
     public Role getRole() { return role; }
+    void setRole(Role role) { this.role = role; }
     public UserStatus getStatus() { return status; }
     void setStatus(UserStatus status) { this.status = status; }
     public boolean isDeleted() { return deleted; }

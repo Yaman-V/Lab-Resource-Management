@@ -33,6 +33,13 @@ public class UserManagementService {
     }
 
     @Transactional
+    public UserSummaryResponse changeRole(Authentication authentication, Long id, RoleRequest request) {
+        User user = findOtherUser(authentication, id);
+        user.setRole(request.role());
+        return UserSummaryResponse.from(user);
+    }
+
+    @Transactional
     public void delete(Authentication authentication, Long id) {
         findOtherUser(authentication, id).setDeleted(true);
     }
@@ -42,7 +49,7 @@ public class UserManagementService {
                 .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> IdentityException.notFound("USER_NOT_FOUND", "User not found"));
         if (user.getEmail().equals(authentication.getName())) {
-            throw IdentityException.badRequest("OWN_ACCOUNT", "You cannot block, unblock or delete your own account");
+            throw IdentityException.badRequest("OWN_ACCOUNT", "You cannot change your own account here");
         }
         return user;
     }

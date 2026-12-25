@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -17,9 +18,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @WebMvcTest(UserManagementController.class)
 @Import(SecurityConfig.class)
@@ -38,7 +41,9 @@ class UserManagementControllerTest {
         mvc.perform(get("/api/admin/users")).andExpect(status().isForbidden());
         mvc.perform(post("/api/admin/users/4/block")).andExpect(status().isForbidden());
         mvc.perform(delete("/api/admin/users/4")).andExpect(status().isForbidden());
+        mvc.perform(role(4, "SYSTEM_ADMIN")).andExpect(status().isForbidden());
         verify(userManagementService, never()).block(any(), any());
+        verify(userManagementService, never()).changeRole(any(), any(), any());
         verify(userManagementService, never()).delete(any(), any());
     }
 
@@ -65,11 +70,28 @@ class UserManagementControllerTest {
 
     @Test
     @WithMockUser(roles = "SYSTEM_ADMIN")
+    void changesRoleAndValidatesIt() throws Exception {
+        when(userManagementService.changeRole(any(), eq(4L), eq(new RoleRequest(Role.LAB_ADMIN)))).thenReturn(
+                new UserSummaryResponse(4L, "Student One", "student1@univ.edu", "S0001", Role.LAB_ADMIN, UserStatus.ACTIVE, 1L, 1L, null));
+
+        mvc.perform(role(4, "LAB_ADMIN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("LAB_ADMIN"));
+        mvc.perform(put("/api/admin/users/4/role").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details[0]").value("role: must not be null"));
+        mvc.perform(role(4, "WIZARD"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+    }
+
+    @Test
+    @WithMockUser(roles = "SYSTEM_ADMIN")
     void reportsMissingUserAndOwnAccount() throws Exception {
         when(userManagementService.block(any(), eq(99L)))
                 .thenThrow(IdentityException.notFound("USER_NOT_FOUND", "User not found"));
         when(userManagementService.block(any(), eq(1L)))
-                .thenThrow(IdentityException.badRequest("OWN_ACCOUNT", "You cannot block, unblock or delete your own account"));
+                .thenThrow(IdentityException.badRequest("OWN_ACCOUNT", "You cannot change your own account here"));
 
         mvc.perform(post("/api/admin/users/99/block"))
                 .andExpect(status().isNotFound())
@@ -81,5 +103,10 @@ class UserManagementControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
                 .andExpect(jsonPath("$.message").value("Invalid value for id"));
+    }
+
+    private static MockHttpServletRequestBuilder role(long id, String role) {
+        return put("/api/admin/users/" + id + "/role").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"" + role + "\"}");
     }
 }

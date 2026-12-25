@@ -45,6 +45,14 @@ class UserManagementServiceTest {
     }
 
     @Test
+    void changesRoleOfAnotherUser() {
+        UserSummaryResponse changed = service.changeRole(ADMIN_LOGIN, 4L, new RoleRequest(Role.LAB_ADMIN));
+
+        assertThat(changed.role()).isEqualTo(Role.LAB_ADMIN);
+        assertThat(student.getRole()).isEqualTo(Role.LAB_ADMIN);
+    }
+
+    @Test
     void refusesUnknownUser() {
         assertRejected(() -> service.block(ADMIN_LOGIN, 99L), "USER_NOT_FOUND");
     }
@@ -53,6 +61,7 @@ class UserManagementServiceTest {
     void refusesActionsOnOwnAccount() {
         assertRejected(() -> service.block(ADMIN_LOGIN, 1L), "OWN_ACCOUNT");
         assertRejected(() -> service.delete(ADMIN_LOGIN, 1L), "OWN_ACCOUNT");
+        assertRejected(() -> service.changeRole(ADMIN_LOGIN, 1L, new RoleRequest(Role.STUDENT)), "OWN_ACCOUNT");
     }
 
     private static void assertRejected(Runnable action, String code) {
