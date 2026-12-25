@@ -52,7 +52,7 @@ class AuthControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION"))
                 .andExpect(jsonPath("$.details").value(hasItem("email: must be a well-formed email address")))
-                .andExpect(jsonPath("$.details").value(hasItem("password: must be at least 8 characters")))
+                .andExpect(jsonPath("$.details").value(hasItem("password: must be at least 8 characters and at most 72 bytes")))
                 .andExpect(jsonPath("$.details").value(hasItem("fullName: must not be blank")))
                 .andExpect(jsonPath("$.details").value(hasItem("universityId: must not be blank")))
                 .andExpect(jsonPath("$.details").value(hasItem("facultyId: must not be null")));
@@ -71,7 +71,7 @@ class AuthControllerTest {
     void rejectsPasswordLongerThanBcryptAccepts() throws Exception {
         postRegister(VALID_BODY.replace("Secret123!", "é".repeat(40)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details").value(hasItem("passwordWithinBcryptLimit: password must not exceed 72 bytes")));
+                .andExpect(jsonPath("$.details").value(hasItem("password: must be at least 8 characters and at most 72 bytes")));
         verify(registrationService, never()).register(any());
     }
 
