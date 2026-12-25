@@ -128,6 +128,12 @@ The same through the API:
 
 ## Manage faculties and departments (system admin)
 
+1. Log in as `admin@univ.edu` and click **Faculties** in the top bar: each faculty is listed with its departments.
+2. Type a name under **New faculty** and click **Add faculty**; inside a faculty, **Add department** adds a department to it. A name already taken shows an error.
+3. **Rename** asks for the new name; **Delete** asks for confirmation. A department still used by users or resources, or a faculty that still has departments or users, cannot be deleted and the page says why.
+
+The same through the API:
+
 1. With the admin cookie from above, `curl -b admin.txt http://localhost:8080/api/admin/faculties` lists the faculties with their departments.
 2. Create a faculty: `curl -b admin.txt -H "Content-Type: application/json" http://localhost:8080/api/admin/faculties -d '{"name":"Medicine"}'` (`201`; a name already taken returns `409`).
 3. Add a department to it: `POST /api/admin/faculties/{id}/departments` with `{"name":"Nursing"}`. Rename with `PUT /api/admin/faculties/{id}` or `PUT /api/admin/departments/{id}` and the same body.
