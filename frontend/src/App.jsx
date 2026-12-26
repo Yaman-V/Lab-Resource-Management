@@ -4,7 +4,7 @@ import { useState } from 'react'
 import ResourceListPage from './resources/ResourceListPage'
 import ResourceDetailPage from './resources/ResourceDetailPage'
 import ResourceManagementPage from './resources/ResourceManagementPage'
-
+import ReservationForm from './reservations/ReservationForm'
 // Route guard: pass roles=[...] to restrict by role. The backend ALSO enforces roles; this is only UX.
 function Protected({ roles, children }) {
   const { user, loading } = useAuth()
@@ -57,6 +57,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/resources" element={<ResourceListPage />} />
           <Route path="/resources/:id" element={<ResourceDetailPage />} />
+          <Route path="/resources/:id/book" element={<Protected><ReservationForm /></Protected>} />
           <Route path="/lab/resources" element={<Protected roles={['LAB_ADMIN', 'SYSTEM_ADMIN']}><ResourceManagementPage /></Protected>} />
           <Route path="/" element={<Protected><Home /></Protected>} />
         </Routes>

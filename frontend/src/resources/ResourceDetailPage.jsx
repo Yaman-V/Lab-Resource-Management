@@ -47,6 +47,7 @@ export default function ResourceDetailPage() {
       {!loading && resource && (
         <>
           <h1>{resource.name}</h1>
+          <p><Link to={`/resources/${id}/book`}>Book this resource</Link></p>
           <p>{formatValue(resource.type)}</p>
           <p>Status: {formatValue(resource.status)}</p>
           {resource.description && <p>{resource.description}</p>}
