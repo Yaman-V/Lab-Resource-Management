@@ -48,13 +48,15 @@ export default function LabReservationsPage() {
                 <td>{format(r.endTime)}</td>
                 <td>{r.purpose}</td>
                 <td>{r.status.replaceAll('_', ' ').toLowerCase()}</td>
-                <td>
+                                <td>
                   {r.status === 'PENDING_APPROVAL' && <>
                     <button onClick={() => act(`/lab/reservations/${r.id}/approve`)}>Approve</button>
                     <button onClick={() => reject(r.id)}>Reject</button>
                   </>}
                   {['PENDING_APPROVAL', 'APPROVED'].includes(r.status) &&
                     <button onClick={() => window.confirm('Cancel this reservation?') && act(`/reservations/${r.id}/cancel`)}>Cancel</button>}
+                  {r.status === 'APPROVED' && new Date(r.startTime) <= new Date() &&
+                    <button onClick={() => act(`/lab/reservations/${r.id}/complete`)}>Complete</button>}
                 </td>
               </tr>
             ))}
