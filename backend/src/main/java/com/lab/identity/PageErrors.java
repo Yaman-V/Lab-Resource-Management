@@ -7,10 +7,10 @@ import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
 
 /** Turns failed validation into the text a page shows, one problem per line. */
-final class PageErrors {
+public final class PageErrors {
     private PageErrors() {}
 
-    static String text(Errors errors) {
+    public static String text(Errors errors) {
         return errors.getAllErrors().stream().map(PageErrors::line).collect(joining("\n"));
     }
 

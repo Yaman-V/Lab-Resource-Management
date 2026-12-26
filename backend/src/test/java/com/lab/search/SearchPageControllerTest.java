@@ -69,6 +69,8 @@ class SearchPageControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("error", containsString("type: invalid value")))
                 .andExpect(model().attributeDoesNotExist("results"));
+        mvc.perform(get("/search?departmentId=999"))
+                .andExpect(model().attribute("error", "This department does not exist"));
         verify(resourceSearchService, never()).search(any());
     }
 }
