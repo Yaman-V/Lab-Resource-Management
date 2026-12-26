@@ -7,6 +7,7 @@ import ResourceManagementPage from './resources/ResourceManagementPage'
 import MyReservationsPage from './reservations/MyReservationsPage'
 import ReservationDetailPage from './reservations/ReservationDetailPage'
 // Route guard: pass roles=[...] to restrict by role. The backend ALSO enforces roles; this is only UX.
+import LabReservationsPage from './reservations/LabReservationsPage'
 function Protected({ roles, children }) {
   const { user, loading } = useAuth()
   if (loading) return <p>Loading...</p>
@@ -45,6 +46,7 @@ function Home() {
       <h2>Welcome {user.fullName} ({user.role})</h2>
       <nav> <Link to="/reservations">My reservations</Link><Link to="/">Home</Link> · <Link to="/resources">Browse resources</Link></nav>
       {['LAB_ADMIN', 'SYSTEM_ADMIN'].includes(user.role) && <p><Link to="/lab/resources">Manage resources</Link></p>}
+      {['LAB_ADMIN', 'SYSTEM_ADMIN'].includes(user.role) && <p><Link to="/lab/reservations">Lab reservations</Link></p>}
       <button onClick={logout}>Logout</button>
     </div>
   )
@@ -62,7 +64,7 @@ export default function App() {
           <Route path="/" element={<Protected><Home /></Protected>} />
           <Route path="/reservations" element={<Protected><MyReservationsPage /></Protected>} />
 <Route path="/reservations/:id" element={<Protected><ReservationDetailPage /></Protected>} />
-
+<Route path="/lab/reservations" element={<Protected roles={['LAB_ADMIN', 'SYSTEM_ADMIN']}><LabReservationsPage /></Protected>} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

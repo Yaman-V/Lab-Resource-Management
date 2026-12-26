@@ -12,4 +12,5 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     boolean existsByResourceIdAndStatusAndStartTimeLessThanAndEndTimeGreaterThan(
             Long resourceId, ReservationStatus status, LocalDateTime end, LocalDateTime start);
-}
+    List<Reservation> findByResourceIdInOrderByStartTimeDesc(java.util.Collection<Long> resourceIds);
+        }
