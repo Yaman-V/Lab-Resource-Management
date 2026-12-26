@@ -2,21 +2,25 @@ package com.lab.resources;
 
 import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
 
-@RestController
-@RequestMapping("/api/lab/resources")
+@Controller
+@RequestMapping("/lab/resources")
 @PreAuthorize("hasAnyRole('LAB_ADMIN', 'SYSTEM_ADMIN')")
 public class ResourceManagementController {
     private final ResourceManagementService resourceManagementService;
@@ -26,72 +30,208 @@ public class ResourceManagementController {
     }
 
     @GetMapping
-    public List<ResourceSummaryResponse> listResources(Authentication authentication) {
-        return resourceManagementService.listResources(authentication);
+    public String listResources(
+            Authentication authentication,
+            @RequestParam(required = false) Long maintenanceFor,
+            Model model) {
+        return managementPage(authentication, maintenanceFor, model);
     }
 
-    @GetMapping("/{id}")
-    public ResourceDetailResponse getResource(Authentication authentication, @PathVariable Long id) {
-        return resourceManagementService.getResource(authentication, id);
+    @GetMapping("/new")
+    public String newResource(
+            Authentication authentication,
+            @RequestParam(required = false) ResourceType type,
+            Model model) {
+        return resourceForm(authentication, new ResourceForm(type), null, null, model);
     }
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public ResourceDetailResponse createResource(
-            Authentication authentication, @Valid @RequestBody ResourceWriteRequest request) {
-        return resourceManagementService.createResource(authentication, request);
+    @GetMapping("/{id}/edit")
+    public String editResource(Authentication authentication, @PathVariable Long id, Model model) {
+        ResourceDetailResponse resource = resourceManagementService.getResource(authentication, id);
+        return resourceForm(authentication, ResourceForm.from(resource), id, null, model);
     }
 
-    @PutMapping("/{id}")
-    public ResourceDetailResponse updateResource(
-            Authentication authentication, @PathVariable Long id, @Valid @RequestBody ResourceWriteRequest request) {
-        return resourceManagementService.updateResource(authentication, id, request);
+    @PostMapping("/create")
+    public String createResource(
+            Authentication authentication,
+            @Valid @ModelAttribute("resourceForm") ResourceForm form,
+            BindingResult bindingResult,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            addValidationErrors(model, bindingResult);
+            return resourceForm(authentication, form, null, null, model);
+        }
+        try {
+            resourceManagementService.createResource(authentication, form.toRequest());
+            redirectAttributes.addFlashAttribute("notice", "Resource created.");
+            return "redirect:/lab/resources";
+        } catch (ResourceRequestException | ResourceConflictException ex) {
+            return resourceForm(authentication, form, null, ex.getMessage(), model);
+        }
     }
 
-    @DeleteMapping("/{id}")
-    public void deleteResource(Authentication authentication, @PathVariable Long id) {
-        resourceManagementService.deleteResource(authentication, id);
+    @PostMapping("/{id}/update")
+    public String updateResource(
+            Authentication authentication,
+            @PathVariable Long id,
+            @Valid @ModelAttribute("resourceForm") ResourceForm form,
+            BindingResult bindingResult,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            addValidationErrors(model, bindingResult);
+            return resourceForm(authentication, form, id, null, model);
+        }
+        try {
+            resourceManagementService.updateResource(authentication, id, form.toRequest());
+            redirectAttributes.addFlashAttribute("notice", "Resource updated.");
+            return "redirect:/lab/resources";
+        } catch (ResourceRequestException | ResourceConflictException ex) {
+            return resourceForm(authentication, form, id, ex.getMessage(), model);
+        }
     }
 
-    @PostMapping("/{id}/activate")
-    public ResourceDetailResponse activate(Authentication authentication, @PathVariable Long id) {
-        return resourceManagementService.activate(authentication, id);
+    @PostMapping("/{id}/delete")
+    public String deleteResource(
+            Authentication authentication, @PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            resourceManagementService.deleteResource(authentication, id);
+            redirectAttributes.addFlashAttribute("notice", "Resource deleted.");
+        } catch (ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("error", "Resource not found.");
+        }
+        return "redirect:/lab/resources";
     }
 
-    @PostMapping("/{id}/deactivate")
-    public ResourceDetailResponse deactivate(Authentication authentication, @PathVariable Long id) {
-        return resourceManagementService.deactivate(authentication, id);
-    }
-
-    @PostMapping("/{id}/unavailable")
-    public ResourceDetailResponse markUnavailable(Authentication authentication, @PathVariable Long id) {
-        return resourceManagementService.markUnavailable(authentication, id);
-    }
-
-    @PostMapping("/{id}/available")
-    public ResourceDetailResponse markAvailable(Authentication authentication, @PathVariable Long id) {
-        return resourceManagementService.markAvailable(authentication, id);
-    }
-
-    @GetMapping("/{id}/maintenance")
-    public List<MaintenanceWindowResponse> listMaintenanceWindows(
-            Authentication authentication, @PathVariable Long id) {
-        return resourceManagementService.listMaintenanceWindows(authentication, id);
+    @PostMapping("/{id}/status/{action}")
+    public String changeStatus(
+            Authentication authentication,
+            @PathVariable Long id,
+            @PathVariable String action,
+            RedirectAttributes redirectAttributes) {
+        try {
+            switch (action) {
+                case "activate" -> resourceManagementService.activate(authentication, id);
+                case "deactivate" -> resourceManagementService.deactivate(authentication, id);
+                case "unavailable" -> resourceManagementService.markUnavailable(authentication, id);
+                case "available" -> resourceManagementService.markAvailable(authentication, id);
+                default -> throw new ResourceRequestException("Unknown resource status action");
+            }
+            redirectAttributes.addFlashAttribute("notice", "Resource status updated.");
+        } catch (ResourceConflictException | ResourceRequestException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        } catch (ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("error", "Resource not found.");
+        }
+        return "redirect:/lab/resources";
     }
 
     @PostMapping("/{id}/maintenance")
-    @ResponseStatus(HttpStatus.CREATED)
-    public MaintenanceWindowResponse createMaintenanceWindow(
+    public String createMaintenanceWindow(
             Authentication authentication,
             @PathVariable Long id,
-            @Valid @RequestBody MaintenanceWindowWriteRequest request) {
-        return resourceManagementService.createMaintenanceWindow(authentication, id, request);
+            @Valid @ModelAttribute("maintenanceForm") MaintenanceWindowForm form,
+            BindingResult bindingResult,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            addValidationErrors(model, bindingResult);
+            model.addAttribute("maintenanceForm", form);
+            model.addAttribute("error", "Check the maintenance window dates and times.");
+            return managementPage(authentication, id, model);
+        }
+        try {
+            resourceManagementService.createMaintenanceWindow(authentication, id, form.toRequest());
+            redirectAttributes.addFlashAttribute("notice", "Maintenance window scheduled.");
+        } catch (ResourceConflictException | ResourceRequestException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        } catch (ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("error", "Resource not found.");
+            return "redirect:/lab/resources";
+        }
+        return "redirect:/lab/resources?maintenanceFor=" + id;
     }
 
-    @DeleteMapping("/{id}/maintenance/{windowId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteMaintenanceWindow(
-            Authentication authentication, @PathVariable Long id, @PathVariable Long windowId) {
-        resourceManagementService.deleteMaintenanceWindow(authentication, id, windowId);
+    @PostMapping("/{id}/maintenance/{windowId}/delete")
+    public String deleteMaintenanceWindow(
+            Authentication authentication,
+            @PathVariable Long id,
+            @PathVariable Long windowId,
+            RedirectAttributes redirectAttributes) {
+        try {
+            resourceManagementService.deleteMaintenanceWindow(authentication, id, windowId);
+            redirectAttributes.addFlashAttribute("notice", "Maintenance window deleted.");
+        } catch (ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("error", "Maintenance window not found.");
+        }
+        return "redirect:/lab/resources?maintenanceFor=" + id;
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String handleResourceNotFound(Model model) {
+        model.addAttribute("status", 404);
+        model.addAttribute("error", "Not Found");
+        model.addAttribute("noJavaScript", true);
+        return "error";
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public String handleAccessDenied(Model model) {
+        model.addAttribute("status", 403);
+        model.addAttribute("error", "Forbidden");
+        model.addAttribute("noJavaScript", true);
+        return "error";
+    }
+
+    private String resourceForm(
+            Authentication authentication,
+            ResourceForm form,
+            Long editingId,
+            String error,
+            Model model) {
+        model.addAttribute("resourceForm", form);
+        model.addAttribute("editingId", editingId);
+        model.addAttribute("systemAdmin", isSystemAdmin(authentication));
+        model.addAttribute("formError", error);
+        model.addAttribute("resourceTypeLabel", form.getType() == null
+                ? "Choose a valid resource type"
+                : ResourcePageView.label(form.getType().name()));
+        model.addAttribute("resourceTypeKey", form.getType() == null ? "" : form.getType().name());
+        model.addAttribute("formAction", editingId == null
+                ? "/lab/resources/create"
+                : "/lab/resources/" + editingId + "/update");
+        model.addAttribute("noJavaScript", true);
+        return "resources/form";
+    }
+
+    private String managementPage(Authentication authentication, Long maintenanceFor, Model model) {
+        model.addAttribute("resources", resourceManagementService.listResources(authentication).stream()
+                .map(ResourcePageView::summary)
+                .toList());
+        model.addAttribute("maintenanceResourceId", maintenanceFor);
+        model.addAttribute("maintenanceWindows", maintenanceFor == null
+                ? List.of()
+                : resourceManagementService.listMaintenanceWindows(authentication, maintenanceFor).stream()
+                        .map(ResourcePageView::maintenance)
+                        .toList());
+        if (!model.containsAttribute("maintenanceForm")) {
+            model.addAttribute("maintenanceForm", new MaintenanceWindowForm());
+        }
+        model.addAttribute("noJavaScript", true);
+        return "resources/manage";
+    }
+
+    private static boolean isSystemAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_SYSTEM_ADMIN"));
+    }
+
+    private static void addValidationErrors(Model model, BindingResult bindingResult) {
+        model.addAttribute("validationErrors", bindingResult.getAllErrors().stream()
+                .map(error -> error.getDefaultMessage())
+                .toList());
     }
 }

@@ -1,13 +1,16 @@
 package com.lab.resources;
 
 import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
-@RestController
-@RequestMapping("/api/resources")
+@Controller
 public class ResourceController {
     private final ResourceCatalogService resourceCatalogService;
 
@@ -15,13 +18,29 @@ public class ResourceController {
         this.resourceCatalogService = resourceCatalogService;
     }
 
-    @GetMapping
-    public List<ResourceSummaryResponse> listResources() {
-        return resourceCatalogService.listResources();
+    @GetMapping("/resources")
+    public String listResources(Model model) {
+        List<Map<String, Object>> resources = resourceCatalogService.listResources().stream()
+                .map(ResourcePageView::summary)
+                .toList();
+        model.addAttribute("resources", resources);
+        model.addAttribute("noJavaScript", true);
+        return "resources/list";
     }
 
-    @GetMapping("/{id}")
-    public ResourceDetailResponse getResource(@PathVariable Long id) {
-        return resourceCatalogService.getResource(id);
+    @GetMapping("/resources/{id}")
+    public String getResource(@PathVariable Long id, Model model) {
+        model.addAttribute("resource", ResourcePageView.detail(resourceCatalogService.getResource(id)));
+        model.addAttribute("noJavaScript", true);
+        return "resources/detail";
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String handleResourceNotFound(Model model) {
+        model.addAttribute("status", 404);
+        model.addAttribute("error", "Not Found");
+        model.addAttribute("noJavaScript", true);
+        return "error";
     }
 }
