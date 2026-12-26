@@ -62,21 +62,18 @@ Start the PostgreSQL Windows service, then run `LabReservationApplication` in In
 
 ## Browse the resource catalog
 
-> This page is being rebuilt in JSP. Until it returns, use `GET /api/resources` and `GET /api/resources/{id}`.
-
 1. Start the backend as described above.
-2. Open `/resources` in the browser; the catalog is available without signing in.
-3. Open a resource to view its details and status. Soft-deleted and `INACTIVE` resources are hidden; `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
+2. Open `/resources` in the browser; the server renders the catalog without signing in or running browser JavaScript.
+3. Open a resource to view its details, type-specific fields, and status. Soft-deleted and `INACTIVE` resources are hidden; `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
 
 ## Manage resources
 
-> This page is being rebuilt in JSP. Until it returns, use the API under `/api/lab/resources`.
-
-1. Sign in as `labadmin@univ.edu` (password: `Password123!`) and open **Manage resources** from the home page.
-2. Create and edit resources, switching the type-specific fields between laboratory, workstation, equipment, and meeting-room resources.
-3. Use status actions to activate/deactivate or mark a resource unavailable/available. Deleted resources are soft-deleted; status changes cannot override `UNDER_MAINTENANCE`.
+1. Sign in as `labadmin@univ.edu` (password: `Password123!`) and open **Manage resources** from the top bar.
+2. Use **Create resource**, choose its type, and submit the standard form. Edit forms keep the original resource type fixed.
+3. Use the forms to edit, soft-delete, activate/deactivate, or mark a resource unavailable/available. Status changes cannot override `UNDER_MAINTENANCE`.
 4. The lab admin can manage only their department. A system admin can manage resources across departments and must provide a department ID when creating one.
 5. Open **Manage maintenance** for a resource to list, schedule, or delete maintenance windows. A window overlapping an approved reservation is rejected; while a window is active, the resource displays `UNDER_MAINTENANCE` and returns to its saved status when the window ends.
+6. Resource pages submit to Spring MVC controllers, which call the resource services and render JSP. The resource JSON endpoints were removed with the React resource UI; search remains available through `/api/search/resources`.
 
 ## Register an account
 
@@ -186,5 +183,5 @@ backend/               Spring Boot (package com.lab)
 backend/src/main/webapp/
   WEB-INF/views/       JSP pages: common/ (prelude, header, footer), home.jsp, error.jsp; slices add folders: identity/ resources/ reservations/ search/
   css/app.css          shared styles
-  js/api.js            shared fetch helper for the JSON API; slices add folders: js/identity/ js/resources/ ...
+  js/api.js            shared fetch helper for the identity/search JSP pages that still use the JSON API
 ```
