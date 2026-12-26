@@ -1,0 +1,36 @@
+package com.lab.reservations;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.time.LocalDateTime;
+import org.junit.jupiter.api.Test;
+
+class BookingRulesTest {
+    private final LocalDateTime now = LocalDateTime.of(2027, 1, 4, 9, 0);
+
+    @Test
+    void acceptsValidSlot() {
+        assertDoesNotThrow(() -> check(at(10, 0), at(14, 0)));
+    }
+
+    @Test
+    void rejectsBrokenRules() {
+        assertRejected(at(11, 0), at(10, 0));             // end before start
+        assertRejected(at(8, 0), at(10, 0));              // in the past
+        assertRejected(at(10, 0), at(11, 0).plusDays(1)); // two days
+        assertRejected(at(10, 15), at(11, 0));            // not a 30-minute step
+        assertRejected(at(10, 0), at(14, 30));            // longer than 4 hours
+    }
+
+    private void check(LocalDateTime start, LocalDateTime end) {
+        BookingRules.check(start, end, now, 30, 4);
+    }
+
+    private void assertRejected(LocalDateTime start, LocalDateTime end) {
+        assertThrows(ReservationRequestException.class, () -> check(start, end));
+    }
+
+    private LocalDateTime at(int hour, int minute) {
+        return LocalDateTime.of(2027, 1, 4, hour, minute);
+    }
+}
