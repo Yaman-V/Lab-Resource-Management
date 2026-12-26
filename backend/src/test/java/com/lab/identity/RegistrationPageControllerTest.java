@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -49,7 +50,7 @@ class RegistrationPageControllerTest {
         register("Secret123!", "SYSTEM_ADMIN", "5")
                 .andExpect(model().attribute("error", containsString("role must be STUDENT or FACULTY")));
         register("Secret123!", "KING", "5").andExpect(model().attribute("error", "role: invalid value"));
-        register("Secret123!", "STUDENT", "99").andExpect(model().attribute("error", "facultyId: must not be null"));
+        register("Secret123!", "STUDENT", "99").andExpect(model().attribute("error", "Choose a department from the list"));
         verify(registrationService, never()).register(any());
     }
 
@@ -59,6 +60,14 @@ class RegistrationPageControllerTest {
         register("Secret123!", "STUDENT", "5")
                 .andExpect(forwardedUrl("/WEB-INF/views/identity/register.jsp"))
                 .andExpect(model().attribute("error", "Taken"));
+    }
+
+    @Test
+    void showsDuplicateCaughtByTheDatabaseOnTheForm() throws Exception {
+        when(registrationService.register(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
+        register("Secret123!", "STUDENT", "5")
+                .andExpect(forwardedUrl("/WEB-INF/views/identity/register.jsp"))
+                .andExpect(model().attribute("error", "This email or university ID is already registered"));
     }
 
     private ResultActions register(String password, String role, String departmentId) throws Exception {

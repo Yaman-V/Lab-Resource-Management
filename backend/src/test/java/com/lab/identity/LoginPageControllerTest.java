@@ -18,6 +18,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -47,6 +48,14 @@ class LoginPageControllerTest {
         // /logout needs a login, so reaching it proves the session is logged in
         mvc.perform(post("/logout").session(session)).andExpect(redirectedUrl("/login"));
         assertTrue(session.isInvalid());
+    }
+
+    @Test
+    @WithMockUser("someone.else@univ.edu")
+    void replacesTheAccountThatIsLoggedIn() throws Exception {
+        storeStudent();
+        mvc.perform(post("/login").param("email", "student@univ.edu").param("password", "Password123!"))
+                .andExpect(redirectedUrl("/"));
     }
 
     @Test

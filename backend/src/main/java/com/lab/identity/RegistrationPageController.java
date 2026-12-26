@@ -1,6 +1,7 @@
 package com.lab.identity;
 
 import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BeanPropertyBindingResult;
@@ -32,7 +33,11 @@ class RegistrationPageController {
     @PostMapping("/register")
     String register(@ModelAttribute("form") RegistrationForm form, BindingResult formErrors, Model model) {
         List<FacultyResponse> faculties = facultyManagementService.listFaculties();
-        RegistrationRequest request = form.toRequest(facultyOf(form.getDepartmentId(), faculties));
+        Long facultyId = facultyOf(form.getDepartmentId(), faculties);
+        if (facultyId == null && !formErrors.hasErrors()) {
+            formErrors.reject("department", "Choose a department from the list");
+        }
+        RegistrationRequest request = form.toRequest(facultyId);
         Errors errors = formErrors;
         if (!errors.hasErrors()) {
             errors = new BeanPropertyBindingResult(request, "request");
@@ -46,6 +51,9 @@ class RegistrationPageController {
             registrationService.register(request);
         } catch (IdentityException ex) {
             model.addAttribute("error", ex.getMessage());
+            return showForm(model, faculties);
+        } catch (DataIntegrityViolationException ex) { // the same details were registered at the same moment
+            model.addAttribute("error", "This email or university ID is already registered");
             return showForm(model, faculties);
         }
         return "redirect:/login?registered=true";
