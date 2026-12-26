@@ -6,16 +6,16 @@ Backend logic is the focus. Required: Factory Method (resource creation), Strate
 Deadline: Sat 2027-01-02 23:59. Instructor confirmed: any Java framework is allowed, frontend is free, team of 4 is OK.
 
 ## Stack
-Java 21, Spring Boot 3.5 (Web, Data JPA, Security with HttpSession, Validation), Flyway, PostgreSQL 18, React 18 + Vite + axios (React is the default; decision may change).
+Java 21, Spring Boot 3.5 (Web, Data JPA, Security with HttpSession, Validation), Flyway, PostgreSQL 18, JSP + JSTL pages served by Spring Boot (war packaging); pages call the JSON API with `fetch` through `js/api.js`.
 
-## Ownership (one owner per package and per frontend folder)
-| Slice | Package / frontend folder | Owner |
+## Ownership (one owner per package and per page folder)
+| Slice | Package / page folders (under `backend/src/main/webapp`) | Owner |
 |---|---|---|
-| Identity & Admin | `identity`, `src/identity` | A + M |
-| Resources & Maintenance | `resources`, `src/resources` | Y |
-| Reservations | `reservations`, `src/reservations` | K |
-| Search (last) | `search`, `src/search` | A + M |
-| Shared: `config`, `common`, `App.jsx`, `api.js`, `V1/V2` migrations | PM approves every change |   |
+| Identity & Admin | `identity`, `WEB-INF/views/identity`, `js/identity` | A + M |
+| Resources & Maintenance | `resources`, `WEB-INF/views/resources`, `js/resources` | Y |
+| Reservations | `reservations`, `WEB-INF/views/reservations`, `js/reservations` | K |
+| Search (last) | `search`, `WEB-INF/views/search`, `js/search` | A + M |
+| Shared: `config`, `common`, `WEB-INF/views/common`, `home.jsp`, `error.jsp`, `css/app.css`, `js/api.js`, `V1/V2` migrations | PM approves every change |   |
 
 ## Data contract (shared database)
 A slice WRITES only its own tables and may READ others through repositories/entities.
@@ -39,26 +39,27 @@ Early merges that unblock others: PM merges the `Resource` entity + repository f
 
 ## Conventions
 - **API:** JSON under `/api/<slice>/...`. Admin-only: `/api/admin/**`. Lab admin or system admin: `/api/lab/**` (enforced in SecurityConfig).
+- **Pages:** a `@Controller` in the slice returns a view name (`"identity/login"` renders `WEB-INF/views/identity/login.jsp`). Page URLs have no `/api` and follow the API's role paths (`/admin/**`, `/lab/**`); logged-out visitors are redirected to `/login`. A page starts with the prelude, sets `title`, and includes `common/header.jspf` ... `common/footer.jspf`; its data comes from the JSON API via `api(method, path, body)` in `js/api.js`. Page access is guarded by the URL rules in SecurityConfig (`/admin/**`, `/lab/**`), not `@PreAuthorize`, so a denied visitor sees `error.jsp`. Keep `.jsp` files ASCII (write `&middot;`, not `·`): JSP reads its source as ISO-8859-1. Data shown on the page may contain any characters. Print user data with `<c:out>`.
 - **Status codes:** 200/201 ok, 400 validation, 401 not logged in, 403 not allowed, 404 not found, 409 conflict (overlap, duplicate email).
 - **Errors:** always `{code, message, details}` via `GlobalExceptionHandler`.
 - **Layers:** Controller (HTTP only) -> Service (rules, `@Transactional`) -> Repository. Entities are never returned directly; use DTO records.
 - **Authorization:** `@PreAuthorize` on controllers AND ownership/scope checks in services (a student must never read another student's reservation; a LAB_ADMIN only manages resources of their own department).
-- **Validation:** Bean Validation (`@NotBlank`, `@Email`, ...) on every request DTO. Never trust the client or the React form.
+- **Validation:** Bean Validation (`@NotBlank`, `@Email`, ...) on every request DTO. Never trust the client or the browser form.
 - **SQL:** JPA/Spring Data or named parameters only. Never concatenate strings into queries.
 - **Migrations:** only through Flyway. Version blocks to avoid clashes: Identity `V1xx`, Resources `V2xx`, Reservations `V3xx`, Search `V4xx` (e.g. `V210__add_resource_index.sql`). Never edit a merged migration.
 - **Passwords:** BCrypt via the `PasswordEncoder` bean. Never log passwords.
 - **Time:** `LocalDateTime`, no time zones. Intervals are `[start, end)`: 10:00-11:00 and 11:00-12:00 do not overlap.
 - **Maintenance status:** `resources.status` retains the resource's normal status. Resource API responses report `UNDER_MAINTENANCE` only while the current time falls inside a maintenance window, then report the saved status again. Maintenance windows cannot overlap an `APPROVED` reservation; the reservation availability check must also reject bookings overlapping any maintenance window.
 - **Deletes:** soft delete (`deleted = true`), history stays.
-- **Naming:** Java classes `PascalCase`, tables/columns `snake_case`, endpoints plural nouns, React components `PascalCase.jsx`.
+- **Naming:** Java classes `PascalCase`, tables/columns `snake_case`, endpoints plural nouns, JSP pages and their scripts lowercase (`login.jsp` + `js/identity/login.js`).
 - **Git:** `main` always builds. Branch `<slice>/<short-name>`, small PRs, one reviewer from another slice, squash merge. Commit messages: `slice: what`.
 - **Definition of done (per task):** code + validation + role check + one test + demo steps added to README + PR reviewed.
 
 ## API plan (endpoints are suggestions; the owner may refine, and must update this list in the same PR)
-- Identity: `POST /api/auth/register`, `GET /api/auth/me` (exists), `GET/PUT /api/profile`, `GET /api/admin/users`, `POST /api/admin/users/{id}/block|unblock`, `DELETE /api/admin/users/{id}`, `PUT /api/admin/users/{id}/role`, `GET/POST/PUT/DELETE /api/admin/departments`, `GET/PUT /api/admin/settings`
+- Identity: `GET/POST /api/auth/register` (GET returns the faculties with their departments for the form), `GET /api/auth/me` (exists), `GET/PUT /api/profile`, `GET /api/admin/users`, `POST /api/admin/users/{id}/block|unblock`, `DELETE /api/admin/users/{id}`, `PUT /api/admin/users/{id}/role`, `GET/POST /api/admin/faculties`, `PUT/DELETE /api/admin/faculties/{id}`, `POST /api/admin/faculties/{id}/departments`, `PUT/DELETE /api/admin/departments/{id}` (delete only while nothing uses it, else 409), `GET/PUT /api/admin/settings`
 - Resources: `GET /api/resources`, `GET /api/resources/{id}`, `GET/POST /api/lab/resources`, `GET/PUT/DELETE /api/lab/resources/{id}` (created via `ResourceFactory`), `POST /api/lab/resources/{id}/activate|deactivate|unavailable|available`, `POST /api/lab/resources/{id}/image`, `GET/POST /api/lab/resources/{id}/maintenance`, `DELETE /api/lab/resources/{id}/maintenance/{windowId}`, `GET /api/lab/resources/{id}/utilization`, `GET /api/lab/resources/{id}/history`
 - Reservations: `POST /api/reservations`, `GET /api/reservations/mine`, `POST /api/reservations/{id}/cancel`, `GET /api/lab/reservations`, `POST /api/lab/reservations/{id}/approve|reject|complete|cancel`, `GET /api/reservations/{id}/history`
-- Search: `GET /api/search/resources?name=&type=&department=&location=&available=&from=&to=&minCapacity=&specs=` (all optional, combined with AND)
+- Search: `GET /api/search/resources?name=&type=&departmentId=&location=&minCapacity=&specs=` (logged-in users; all optional, combined with AND; `specs` matches the description, supported activities, computer specs/software/OS, equipment model and room facilities). `available=&from=&to=` come once `AvailabilityService` is merged.
 
 ## Assumptions until the instructor answers (change = one policy class or migration, tell the PM)
 - A4: only APPROVED reservations are blocked from overlapping (DB constraint). Pending may overlap; approving a conflicting one returns 409.
@@ -68,7 +69,7 @@ Early merges that unblock others: PM merges the `Resource` entity + repository f
 - B defaults: 30-minute slots, same-day bookings only, inside operating hours, no past times, max length from `settings.max_booking_hours`, exclusive booking, faculty uses the same approval flow, auto-complete after end time + admin can mark completed, maintenance cannot be scheduled over approved reservations, images on disk (JPG/PNG).
 
 ## Known simplifications
-- CSRF protection is disabled; the session cookie is `HttpOnly` + `SameSite=Lax` and the SPA is same-origin. Enable CSRF later only if time remains.
+- CSRF protection is disabled; the session cookie is `HttpOnly` + `SameSite=Lax` and the pages and API are same-origin. Enable CSRF later only if time remains.
 - No email notifications, no deployment beyond running locally.
 
 ## AI usage rules
