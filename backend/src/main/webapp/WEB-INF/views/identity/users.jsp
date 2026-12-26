@@ -3,34 +3,61 @@
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <section class="card wide">
     <h1>Users</h1>
-    <p class="error" id="users-error" role="alert" hidden></p>
-    <table id="users" data-current-user="<c:out value='${pageContext.request.remoteUser}'/>">
+    <c:if test="${not empty error}"><p class="error" role="alert"><c:out value="${error}"/></p></c:if>
+    <table>
         <thead>
             <tr><th>Name</th><th>Email</th><th>University ID</th><th>Role</th><th>Status</th><th>Actions</th></tr>
         </thead>
-        <tbody></tbody>
+        <tbody>
+        <c:forEach var="user" items="${users}">
+            <c:set var="name"><c:out value="${user.fullName}"/></c:set>
+            <tr>
+                <td>${name}</td>
+                <td><c:out value="${user.email}"/></td>
+                <td><c:out value="${user.universityId}"/></td>
+                <c:choose>
+                    <c:when test="${user.email == pageContext.request.remoteUser}">
+                        <td>${user.role.label}</td>
+                        <td>${user.status.label}</td>
+                        <td>Your account</td>
+                    </c:when>
+                    <c:otherwise>
+                        <td>
+                            <form class="role" method="post" action="/admin/users/${user.id}/role">
+                                <select name="role" aria-label="Role of ${name}">
+                                    <c:forEach var="role" items="${roles}">
+                                        <option value="${role}" ${role == user.role ? 'selected' : ''}>${role.label}</option>
+                                    </c:forEach>
+                                </select>
+                                <button type="submit" aria-label="Save role of ${name}">Save</button>
+                            </form>
+                        </td>
+                        <td>${user.status.label}</td>
+                        <td class="actions">
+                            <c:choose>
+                                <c:when test="${user.status == 'ACTIVE'}">
+                                    <form method="post" action="/admin/users/${user.id}/block">
+                                        <button type="submit" aria-label="Block ${name}">Block</button>
+                                    </form>
+                                </c:when>
+                                <c:otherwise>
+                                    <form method="post" action="/admin/users/${user.id}/unblock">
+                                        <button type="submit" aria-label="Unblock ${name}">Unblock</button>
+                                    </form>
+                                </c:otherwise>
+                            </c:choose>
+                            <details>
+                                <summary class="danger" aria-label="Delete ${name}">Delete</summary>
+                                <form method="post" action="/admin/users/${user.id}/delete">
+                                    <button type="submit" class="danger" aria-label="Confirm deleting ${name}">Confirm</button>
+                                </form>
+                            </details>
+                        </td>
+                    </c:otherwise>
+                </c:choose>
+            </tr>
+        </c:forEach>
+        </tbody>
     </table>
 </section>
-<template id="user-row">
-    <tr>
-        <td data-field="fullName"></td>
-        <td data-field="email"></td>
-        <td data-field="universityId"></td>
-        <td>
-            <select name="role">
-                <option value="STUDENT">Student</option>
-                <option value="FACULTY">Faculty member</option>
-                <option value="LAB_ADMIN">Lab admin</option>
-                <option value="SYSTEM_ADMIN">System admin</option>
-            </select>
-        </td>
-        <td data-field="status"></td>
-        <td class="actions">
-            <button type="button" data-action="block">Block</button>
-            <button type="button" data-action="unblock">Unblock</button>
-            <button type="button" data-action="delete" class="danger">Delete</button>
-        </td>
-    </tr>
-</template>
-<script src="/js/identity/users.js" defer></script>
 <%@ include file="/WEB-INF/views/common/footer.jspf" %>

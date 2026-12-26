@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><c:out value="${title}"/> &middot; Lab Reservations</title>
     <link rel="stylesheet" href="/css/app.css">
-    <script src="/js/api.js" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -23,7 +22,7 @@
             <%-- Slices add links to their pages here. --%>
         </nav>
         <span class="who"><c:out value="${pageContext.request.remoteUser}"/></span>
-        <button type="button" id="logout">Log out</button>
+        <form method="post" action="/logout"><button type="submit">Log out</button></form>
     </c:if>
 </header>
 <main>
