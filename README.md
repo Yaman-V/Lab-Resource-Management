@@ -1,6 +1,6 @@
 # Lab Reservation System (SE432)
 
-Spring Boot 3.5.7 (Java 21) + PostgreSQL 18 + React 18 (Vite). Read `docs/CONTEXT.md` and the REAME
+Spring Boot 3.5.7 (Java 21) + PostgreSQL 18, with JSP pages served by the backend. Read `docs/CONTEXT.md` and this README before starting.
 
 ## Team tools and versions
 
@@ -11,10 +11,6 @@ Spring Boot 3.5.7 (Java 21) + PostgreSQL 18 + React 18 (Vite). Read `docs/CONTEX
 | Spring Boot       | 3.5.7 (set in `backend/pom.xml`)                                |
 | PostgreSQL        | 18, running as a local Windows service                          |
 | DBeaver           | Optional GUI for connecting to PostgreSQL and running setup SQL |
-| Node.js           | 22.17.0                                                         |
-| npm               | 10.9.2                                                          |
-| React / React DOM | 18.3.1                                                          |
-| Vite              | 5.x                                                             |
 
 Docker is not required for this setup. Use the same PostgreSQL version and local database settings as the rest of the team.
 
@@ -49,36 +45,122 @@ These are local development credentials and must match `backend/src/main/resourc
 1. Open the `backend` folder in IntelliJ.
 2. Set the project SDK to JDK 21 and allow IntelliJ to import the Maven project from `pom.xml`.
 3. Open `src/main/java/com/lab/LabReservationApplication.java` and run its `main()` method.
-4. Wait for `Started LabReservationApplication` in the Run window. The API listens on `http://localhost:8080`.
+4. Wait for `Started LabReservationApplication` in the Run window, then open `http://localhost:8080`. The pages and the API are both served from there.
 
-### 3. Run the frontend
-
-In a terminal opened in `frontend`, install dependencies once and start Vite:
-
-```bash
-npm install
-npm run dev
-```
-
-Open the URL Vite prints (usually `http://localhost:5173`). Keep the PostgreSQL service, backend, and frontend running while using the app.
+If the pages answer 404 while the API works, set the run configuration's working directory to the `backend` folder (the JSP files are found relative to it).
 
 ## Run it again later
 
-Start the PostgreSQL Windows service, run `LabReservationApplication` in IntelliJ, then run `npm run dev` in `frontend`. `npm install` is only needed again if frontend dependencies change.
+Start the PostgreSQL Windows service, then run `LabReservationApplication` in IntelliJ.
+
+## Log in and out
+
+1. Open `http://localhost:8080`; you are sent to the login page.
+2. Log in as `student1@univ.edu` (password `Password123!`). The home page opens with your email and a **Log out** button in the top bar.
+3. As that student, open `http://localhost:8080/admin/users`: the page answers **403 Forbidden**.
+4. Click **Log out**; you are back on the login page, and opening `/` sends you there again.
 
 ## Browse the resource catalog
 
-1. Start the backend and frontend as described above.
+> This page is being rebuilt in JSP. Until it returns, use `GET /api/resources` and `GET /api/resources/{id}`.
+
+1. Start the backend as described above.
 2. Open `/resources` in the browser; the catalog is available without signing in.
 3. Open a resource to view its details and status. Soft-deleted and `INACTIVE` resources are hidden; `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
 
 ## Manage resources
+
+> This page is being rebuilt in JSP. Until it returns, use the API under `/api/lab/resources`.
 
 1. Sign in as `labadmin@univ.edu` (password: `Password123!`) and open **Manage resources** from the home page.
 2. Create and edit resources, switching the type-specific fields between laboratory, workstation, equipment, and meeting-room resources.
 3. Use status actions to activate/deactivate or mark a resource unavailable/available. Deleted resources are soft-deleted; status changes cannot override `UNDER_MAINTENANCE`.
 4. The lab admin can manage only their department. A system admin can manage resources across departments and must provide a department ID when creating one.
 5. Open **Manage maintenance** for a resource to list, schedule, or delete maintenance windows. A window overlapping an approved reservation is rejected; while a window is active, the resource displays `UNDER_MAINTENANCE` and returns to its saved status when the window ends.
+
+## Register an account
+
+1. Open `http://localhost:8080/register` (or **Register** on the login page). Fill in the form; the department list follows the chosen faculty.
+2. Submit: you land on the login page with "Your account was created". Registering the same email again shows "This email is already registered"; a password under 8 characters is refused.
+
+The same through the API:
+
+1. `GET http://localhost:8080/api/auth/register` lists the faculties with their departments.
+2. Register as a student or faculty member:
+   ```bash
+   curl -i -H "Content-Type: application/json" http://localhost:8080/api/auth/register -d '{"fullName":"Lina Haddad","email":"lina@univ.edu","password":"Secret123!","universityId":"S1001","facultyId":1,"departmentId":1,"role":"STUDENT"}'
+   ```
+   Expect `201` with the new account. Sending it again returns `409` (`EMAIL_TAKEN`; the email is case-insensitive), a used university ID returns `409` (`UNIVERSITY_ID_TAKEN`), a department outside the chosen faculty returns `400` (`INVALID_DEPARTMENT`), and `LAB_ADMIN`/`SYSTEM_ADMIN` returns `400`.
+3. Log in with the new email and password; the email may be typed in any case.
+
+## View and update your profile
+
+1. Log in and click **Profile** in the top bar: your account details are shown with your faculty and department.
+2. Change your name and click **Save**; "Your profile was saved" appears.
+3. To change your password, fill in **Current password** and **New password**. Filling only one of them is refused. A wrong current password shows "The current password is incorrect" and changes nothing. Leave both empty to keep your password.
+
+The same through the API:
+
+1. Log in and keep the session cookie:
+   ```bash
+   curl -c cookies.txt --data-urlencode "email=student1@univ.edu" --data-urlencode "password=Password123!" http://localhost:8080/api/auth/login
+   ```
+2. `curl -b cookies.txt http://localhost:8080/api/profile` shows your account with faculty and department names.
+3. Change your name: `curl -b cookies.txt -X PUT -H "Content-Type: application/json" http://localhost:8080/api/profile -d '{"fullName":"Student Renamed"}'`.
+4. Change your password by adding `"currentPassword":"Password123!","newPassword":"NewSecret1!"` to the same body. A wrong or missing current password returns `400` (`WRONG_CURRENT_PASSWORD`) and changes nothing.
+5. Email, role, faculty, department and university ID cannot be changed here; extra fields are ignored.
+
+## Manage users (system admin)
+
+1. Log in as `admin@univ.edu` and click **Users** in the top bar (only system admins see it; other roles get "403 Forbidden" on `/admin/users`).
+2. Click **Block** next to a user: their status turns Blocked and their next page load sends them to the login page. **Unblock** reverses it.
+3. Pick another role in the user's **Role** list; it is saved at once and the user has to log in again.
+4. Click **Delete** and confirm: the user disappears from the list (soft delete) and their session ends. Your own row is greyed out because you cannot change your own account.
+
+The same through the API:
+
+1. Log in as `admin@univ.edu` and keep the cookie (`curl -c admin.txt ...` as in the profile steps).
+2. `curl -b admin.txt http://localhost:8080/api/admin/users` lists every user that is not deleted.
+3. Log in as `student2@univ.edu` in a second cookie file, then block them: `curl -b admin.txt -X POST http://localhost:8080/api/admin/users/5/block`. Their next API request returns `401` (`SESSION_ENDED`), their next page load goes to the login page, and they cannot log in again.
+4. `POST .../users/5/unblock` lets them log in again; `curl -b admin.txt -X DELETE http://localhost:8080/api/admin/users/5` soft-deletes them (`204`) and ends their session the same way.
+5. Change a role: `curl -b admin.txt -X PUT -H "Content-Type: application/json" http://localhost:8080/api/admin/users/3/role -d '{"role":"LAB_ADMIN"}'`. The user's open session ends at once; after logging in again they manage their own department's resources.
+6. Admins cannot block, unblock, delete or change the role of their own account (`400`, `OWN_ACCOUNT`); an unknown or deleted user returns `404`. Other roles get `403`.
+
+## Manage faculties and departments (system admin)
+
+1. Log in as `admin@univ.edu` and click **Faculties** in the top bar: each faculty is listed with its departments.
+2. Type a name under **New faculty** and click **Add faculty**; inside a faculty, **Add department** adds a department to it. A name already taken shows an error.
+3. **Rename** asks for the new name; **Delete** asks for confirmation. A department still used by users or resources, or a faculty that still has departments or users, cannot be deleted and the page says why.
+
+The same through the API:
+
+1. With the admin cookie from above, `curl -b admin.txt http://localhost:8080/api/admin/faculties` lists the faculties with their departments.
+2. Create a faculty: `curl -b admin.txt -H "Content-Type: application/json" http://localhost:8080/api/admin/faculties -d '{"name":"Medicine"}'` (`201`; a name already taken returns `409`).
+3. Add a department to it: `POST /api/admin/faculties/{id}/departments` with `{"name":"Nursing"}`. Rename with `PUT /api/admin/faculties/{id}` or `PUT /api/admin/departments/{id}` and the same body.
+4. `DELETE /api/admin/departments/{id}` and `DELETE /api/admin/faculties/{id}` only work while nothing uses them: a department with users or resources, or a faculty with departments or users, returns `409`. Soft-deleted users and resources still count, since they keep their history.
+
+## Booking settings (system admin)
+
+1. Log in as `admin@univ.edu` and click **Settings** in the top bar (other roles get "403 Forbidden" on `/admin/settings`): the form shows the current slot length, longest booking and same-day rule.
+2. Change them and click **Save**; "The settings were saved" appears and the values stay after a reload.
+
+The same through the API:
+
+1. `curl -b admin.txt http://localhost:8080/api/admin/settings` returns `{"slotMinutes":30,"maxBookingHours":4,"sameDayOnly":true}`.
+2. Update all three at once: `curl -b admin.txt -X PUT -H "Content-Type: application/json" http://localhost:8080/api/admin/settings -d '{"slotMinutes":15,"maxBookingHours":2,"sameDayOnly":false}'`.
+3. Invalid values return `400`: `slotMinutes` must be 5, 10, 15, 20, 30 or 60, and `maxBookingHours` must be 1-24.
+
+## Search resources
+
+1. Log in as any user and click **Search** in the top bar. All visible resources are listed.
+2. Fill in any filters (name, type, department, location, minimum capacity, specifications such as `ubuntu`) and click **Search**; only resources matching all of them remain. The filters stay in the address bar, so refresh and Back keep the search.
+
+The same through the API:
+
+1. Log in as any user (e.g. `student1@univ.edu`, cookie in `student.txt`).
+2. `curl -b student.txt "http://localhost:8080/api/search/resources?type=SCIENTIFIC_EQUIPMENT"` returns the oscilloscope and the spectrometer.
+3. Combine filters (all optional, joined with AND): `name`, `type`, `departmentId`, `location`, `minCapacity`, and `specs` (free text over the description, supported activities, computer specs/software/OS, equipment model and room facilities), e.g. `?departmentId=1&minCapacity=12` or `?specs=ubuntu`.
+4. Inactive and deleted resources never appear; a resource inside a maintenance window shows `UNDER_MAINTENANCE`. Invalid values (e.g. `type=SPACESHIP`, `minCapacity=0`) return `400`.
 
 ## Seed accounts (password for all: `Password123!`)
 
@@ -101,5 +183,8 @@ backend/               Spring Boot (package com.lab)
   reservations/        slice: Khalid
   search/              slice: (built last)
   src/main/resources/db/migration/   V1 schema, V2 seed, then slice blocks (see CONTEXT)
-frontend/src/          api.js, AuthContext.jsx, App.jsx (layout + guards); slices add folders: identity/ resources/ reservations/ search/
+backend/src/main/webapp/
+  WEB-INF/views/       JSP pages: common/ (prelude, header, footer), home.jsp, error.jsp; slices add folders: identity/ resources/ reservations/ search/
+  css/app.css          shared styles
+  js/api.js            shared fetch helper for the JSON API; slices add folders: js/identity/ js/resources/ ...
 ```

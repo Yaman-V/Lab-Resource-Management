@@ -14,7 +14,7 @@ public class AppUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) {
-        User u = users.findByEmail(email)
+        User u = users.findByEmail(User.normalizeEmail(email))
                 .filter(x -> !x.isDeleted())
                 .orElseThrow(() -> new UsernameNotFoundException("No such user"));
         return org.springframework.security.core.userdetails.User.withUsername(u.getEmail())
