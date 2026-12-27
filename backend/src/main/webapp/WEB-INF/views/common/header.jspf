@@ -5,24 +5,47 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><c:out value="${title}"/> &middot; Lab Reservations</title>
     <link rel="stylesheet" href="/css/app.css">
+    <c:if test="${not noJavaScript}">
+        <script src="/js/api.js" defer></script>
+    </c:if>
 </head>
 <body>
 <header class="topbar">
     <a class="brand" href="/">Lab Reservations</a>
-    <c:if test="${not empty pageContext.request.remoteUser}">
-        <nav>
+    <nav>
+        <a href="/resources">Resources</a>
+        <c:if test="${not empty pageContext.request.remoteUser}">
             <a href="/">Home</a>
             <a href="/search">Search</a>
+            <a href="/reservations/new">Book</a>
+<a href="/reservations">My reservations</a>
+<c:if test="${pageContext.request.isUserInRole('LAB_ADMIN') or pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
+    <a href="/lab/reservations">Lab reservations</a>
+</c:if>
             <a href="/profile">Profile</a>
+            <c:if test="${pageContext.request.isUserInRole('LAB_ADMIN') or pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
+                <a href="/lab/resources">Manage resources</a>
+            </c:if>
             <c:if test="${pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
                 <a href="/admin/users">Users</a>
                 <a href="/admin/faculties">Faculties</a>
                 <a href="/admin/settings">Settings</a>
             </c:if>
             <%-- Slices add links to their pages here. --%>
-        </nav>
+        </c:if>
+    </nav>
+    <c:if test="${not empty pageContext.request.remoteUser}">
         <span class="who"><c:out value="${pageContext.request.remoteUser}"/></span>
-        <form method="post" action="/logout"><button type="submit">Log out</button></form>
+        <c:choose>
+            <c:when test="${noJavaScript}">
+                <form method="post" action="/logout">
+                    <button type="submit">Log out</button>
+                </form>
+            </c:when>
+            <c:otherwise>
+                <button type="button" id="logout">Log out</button>
+            </c:otherwise>
+        </c:choose>
     </c:if>
 </header>
 <main>

@@ -1,5 +1,6 @@
 <%@ include file="/WEB-INF/views/common/prelude.jspf" %>
 <c:set var="title" value="Booking settings"/>
+<c:set var="noJavaScript" value="${true}"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <form class="card" method="post" action="/admin/settings">
     <h1>Booking settings</h1>

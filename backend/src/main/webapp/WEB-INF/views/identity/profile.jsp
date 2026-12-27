@@ -1,5 +1,6 @@
 <%@ include file="/WEB-INF/views/common/prelude.jspf" %>
 <c:set var="title" value="My profile"/>
+<c:set var="noJavaScript" value="${true}"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <section class="card">
     <h1>My profile</h1>

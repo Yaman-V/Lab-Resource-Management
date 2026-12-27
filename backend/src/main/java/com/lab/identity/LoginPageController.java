@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/** request.login and request.logout are carried out by Spring Security, with the same rules as the API login. */
+/** request.login is carried out by Spring Security, with the same rules as the API login. Logout is in SecurityConfig. */
 @Controller
 class LoginPageController {
 
@@ -31,11 +31,5 @@ class LoginPageController {
         }
         request.changeSessionId(); // a session id known before login must not stay valid after it
         return "redirect:/";
-    }
-
-    @PostMapping("/logout")
-    String logout(HttpServletRequest request) throws ServletException {
-        request.logout();
-        return "redirect:/login";
     }
 }
