@@ -42,6 +42,7 @@
         <label>From <input name="from" type="time" value="<c:out value='${param.from}'/>"></label>
         <label>To <input name="to" type="time" value="<c:out value='${param.to}'/>"></label>
         <label class="checkbox"><input name="availableNow" type="checkbox" value="true" ${param.availableNow == 'true' ? 'checked' : ''}> Available now</label>
+        <label class="checkbox"><input name="authorizedOnly" type="checkbox" value="true" ${param.authorizedOnly == 'true' ? 'checked' : ''}> Authorized for me</label>
         <button type="submit">Search</button>
     </form>
     <c:if test="${not empty error}"><p class="error" role="alert"><c:out value="${error}"/></p></c:if>

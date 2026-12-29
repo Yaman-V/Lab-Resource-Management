@@ -50,7 +50,7 @@ class SearchPageControllerTest {
         when(facultyManagementService.listFaculties()).thenReturn(List.of(
                 new FacultyResponse(1L, "Science", List.of(new DepartmentResponse(5L, 1L, "Physics")))));
         when(resourceSearchService.search(new ResourceSearchCriteria("", ResourceType.MEETING_ROOM, null, null, "", null, "",
-                null, null, null, null)))
+                null, null, null, null, null)))
                 .thenReturn(List.of(new ResourceSummaryResponse(1L, ResourceType.MEETING_ROOM, "Room A", null, 5L, "B1", 8,
                         ResourceStatus.UNDER_MAINTENANCE, LocalTime.of(8, 0), LocalTime.of(16, 30))));
 

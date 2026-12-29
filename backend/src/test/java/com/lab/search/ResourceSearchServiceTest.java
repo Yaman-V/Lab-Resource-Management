@@ -27,7 +27,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 class ResourceSearchServiceTest {
     private static final ResourceSearchCriteria NO_FILTERS = new ResourceSearchCriteria(
-            null, null, null, null, null, null, null, null, null, null, null);
+            null, null, null, null, null, null, null, null, null, null, null, null);
 
     private final ResourceRepository resources = mock(ResourceRepository.class);
     private final MaintenanceWindowRepository maintenanceWindows = mock(MaintenanceWindowRepository.class);
@@ -94,10 +94,10 @@ class ResourceSearchServiceTest {
                 new FacultySearchStrategy(), new DepartmentSearchStrategy(), new LocationSearchStrategy(), new CapacitySearchStrategy(),
                 new SpecsSearchStrategy());
         ResourceSearchCriteria blankText = new ResourceSearchCriteria(" ", null, null, null, "", null, "  ",
-                null, null, null, false);
+                null, null, null, false, false);
         ResourceSearchCriteria everyFilter = new ResourceSearchCriteria(
                 "lab", ResourceType.LABORATORY, 2L, 1L, "Building A", 10, "testing",
-                null, null, null, null);
+                null, null, null, null, null);
 
         assertThat(strategies).allSatisfy(strategy -> {
             assertThat(strategy.toSpecification(NO_FILTERS)).isNull();
