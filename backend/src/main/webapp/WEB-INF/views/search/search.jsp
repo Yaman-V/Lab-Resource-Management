@@ -1,46 +1,65 @@
 <%@ include file="/WEB-INF/views/common/prelude.jspf" %>
 <c:set var="title" value="Search resources"/>
+<c:set var="noJavaScript" value="${true}"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <section class="card wide">
     <h1>Search resources</h1>
-    <form id="search-form" class="filters" action="/search">
-        <label>Name <input name="name" maxlength="150"></label>
+    <form class="filters" action="/search">
+        <label>Name <input name="name" maxlength="150" value="<c:out value='${param.name}'/>"></label>
         <label>Type
             <select name="type">
                 <option value="">Any type</option>
-                <option value="LABORATORY">Laboratory</option>
-                <option value="COMPUTER_WORKSTATION">Computer workstation</option>
-                <option value="SCIENTIFIC_EQUIPMENT">Scientific equipment</option>
-                <option value="MEETING_ROOM">Meeting room</option>
+                <option value="LABORATORY" ${param.type == 'LABORATORY' ? 'selected' : ''}>Laboratory</option>
+                <option value="COMPUTER_WORKSTATION" ${param.type == 'COMPUTER_WORKSTATION' ? 'selected' : ''}>Computer workstation</option>
+                <option value="SCIENTIFIC_EQUIPMENT" ${param.type == 'SCIENTIFIC_EQUIPMENT' ? 'selected' : ''}>Scientific equipment</option>
+                <option value="MEETING_ROOM" ${param.type == 'MEETING_ROOM' ? 'selected' : ''}>Meeting room</option>
             </select>
         </label>
         <label>Department
-            <select name="departmentId"><option value="">Any department</option></select>
+            <select name="departmentId">
+                <option value="">Any department</option>
+                <c:forEach var="faculty" items="${faculties}">
+                    <optgroup label="<c:out value='${faculty.name}'/>">
+                        <c:forEach var="department" items="${faculty.departments}">
+                            <option value="${department.id}" ${department.id.toString() == param.departmentId ? 'selected' : ''}><c:out value="${department.name}"/></option>
+                        </c:forEach>
+                    </optgroup>
+                </c:forEach>
+            </select>
         </label>
-        <label>Location <input name="location" maxlength="200"></label>
-        <label>Minimum capacity <input name="minCapacity" type="number" min="1"></label>
-        <label>Specifications <input name="specs" maxlength="200" placeholder="e.g. ubuntu, projector"></label>
+        <label>Location <input name="location" maxlength="200" value="<c:out value='${param.location}'/>"></label>
+        <label>Minimum capacity <input name="minCapacity" type="number" min="1" value="<c:out value='${param.minCapacity}'/>"></label>
+        <label>Specifications <input name="specs" maxlength="200" placeholder="e.g. ubuntu, projector" value="<c:out value='${param.specs}'/>"></label>
         <button type="submit">Search</button>
     </form>
-    <p class="error" id="search-error" role="alert" hidden></p>
-    <p id="search-summary" role="status"></p>
-    <table id="results" hidden>
-        <thead>
-            <tr><th>Name</th><th>Type</th><th>Department</th><th>Location</th><th>Capacity</th><th>Open</th><th>Status</th></tr>
-        </thead>
-        <tbody></tbody>
-    </table>
+    <c:if test="${not empty error}"><p class="error" role="alert"><c:out value="${error}"/></p></c:if>
+    <c:if test="${results != null}">
+        <p role="status">
+            <c:choose>
+                <c:when test="${empty results}">No resources match these filters.</c:when>
+                <c:otherwise>${results.size()} resource${results.size() == 1 ? '' : 's'} found.</c:otherwise>
+            </c:choose>
+        </p>
+    </c:if>
+    <c:if test="${not empty results}">
+        <table>
+            <thead>
+                <tr><th>Name</th><th>Type</th><th>Department</th><th>Location</th><th>Capacity</th><th>Open</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+            <c:forEach var="resource" items="${results}">
+                <tr>
+                    <td><c:out value="${resource.name}"/></td>
+                    <td>${resource.type}</td>
+                    <td><c:out value="${resource.department}"/></td>
+                    <td><c:out value="${resource.location}"/></td>
+                    <td>${resource.capacity}</td>
+                    <td class="nowrap">${resource.hours}</td>
+                    <td>${resource.status}</td>
+                </tr>
+            </c:forEach>
+            </tbody>
+        </table>
+    </c:if>
 </section>
-<template id="result-row">
-    <tr>
-        <td data-field="name"></td>
-        <td data-field="type"></td>
-        <td data-field="department"></td>
-        <td data-field="location"></td>
-        <td data-field="capacity"></td>
-        <td data-field="hours" class="nowrap"></td>
-        <td data-field="status"></td>
-    </tr>
-</template>
-<script src="/js/search/search.js" defer></script>
 <%@ include file="/WEB-INF/views/common/footer.jspf" %>

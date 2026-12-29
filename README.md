@@ -77,7 +77,7 @@ Start the PostgreSQL Windows service, then run `LabReservationApplication` in In
 
 ## Register an account
 
-1. Open `http://localhost:8080/register` (or **Register** on the login page). Fill in the form; the department list follows the chosen faculty.
+1. Open `http://localhost:8080/register` (or **Register** on the login page). Fill in the form; departments are listed under their faculty, so choosing one sets both.
 2. Submit: you land on the login page with "Your account was created". Registering the same email again shows "This email is already registered"; a password under 8 characters is refused.
 
 The same through the API:
@@ -111,8 +111,8 @@ The same through the API:
 
 1. Log in as `admin@univ.edu` and click **Users** in the top bar (only system admins see it; other roles get "403 Forbidden" on `/admin/users`).
 2. Click **Block** next to a user: their status turns Blocked and their next page load sends them to the login page. **Unblock** reverses it.
-3. Pick another role in the user's **Role** list; it is saved at once and the user has to log in again.
-4. Click **Delete** and confirm: the user disappears from the list (soft delete) and their session ends. Your own row is greyed out because you cannot change your own account.
+3. Pick another role in the user's **Role** list and click **Save**; the user has to log in again.
+4. Click **Delete**, then **Confirm**: the user disappears from the list (soft delete) and their session ends. Your own row says "Your account" and has no buttons because you cannot change your own account.
 
 The same through the API:
 
@@ -127,7 +127,7 @@ The same through the API:
 
 1. Log in as `admin@univ.edu` and click **Faculties** in the top bar: each faculty is listed with its departments.
 2. Type a name under **New faculty** and click **Add faculty**; inside a faculty, **Add department** adds a department to it. A name already taken shows an error.
-3. **Rename** asks for the new name; **Delete** asks for confirmation. A department still used by users or resources, or a faculty that still has departments or users, cannot be deleted and the page says why.
+3. **Rename** opens a box for the new name; **Delete** opens a **Confirm** button. A department still used by users or resources, or a faculty that still has departments or users, cannot be deleted and the page says why.
 
 The same through the API:
 
@@ -150,7 +150,7 @@ The same through the API:
 ## Search resources
 
 1. Log in as any user and click **Search** in the top bar. All visible resources are listed.
-2. Fill in any filters (name, type, department, location, minimum capacity, specifications such as `ubuntu`) and click **Search**; only resources matching all of them remain. The filters stay in the address bar, so refresh and Back keep the search.
+2. Fill in any filters (name, type, department, location, minimum capacity, specifications such as `ubuntu`) and click **Search**; only resources matching all of them remain. An invalid filter typed into the address bar shows an error. The filters stay in the address bar, so refresh and Back keep the search.
 
 The same through the API:
 
@@ -183,5 +183,5 @@ backend/               Spring Boot (package com.lab)
 backend/src/main/webapp/
   WEB-INF/views/       JSP pages: common/ (prelude, header, footer), home.jsp, error.jsp; slices add folders: identity/ resources/ reservations/ search/
   css/app.css          shared styles
-  js/api.js            shared fetch helper for the identity/search JSP pages that still use the JSON API
+  js/api.js            shared fetch helper for the reservations JSP pages, which use the JSON API
 ```

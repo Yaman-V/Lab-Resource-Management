@@ -6,15 +6,15 @@ Backend logic is the focus. Required: Factory Method (resource creation), Strate
 Deadline: Sat 2027-01-02 23:59. Instructor confirmed: any Java framework is allowed, frontend is free, team of 4 is OK.
 
 ## Stack
-Java 21, Spring Boot 3.5 (Web, Data JPA, Security with HttpSession, Validation), Flyway, PostgreSQL 18, JSP + JSTL pages served by Spring Boot (war packaging). Resource pages are server-rendered with standard forms and no browser JavaScript; other slices may use `js/api.js` to call their JSON APIs.
+Java 21, Spring Boot 3.5 (Web, Data JPA, Security with HttpSession, Validation), Flyway, PostgreSQL 18, JSP + JSTL pages served by Spring Boot (war packaging). Identity, search and resource pages are server-rendered with standard forms and no browser JavaScript; other slices may use `js/api.js` to call their JSON APIs.
 
 ## Ownership (one owner per package and per page folder)
 | Slice | Package / page folders (under `backend/src/main/webapp`) | Owner |
 |---|---|---|
-| Identity & Admin | `identity`, `WEB-INF/views/identity`, `js/identity` | A + M |
+| Identity & Admin | `identity`, `WEB-INF/views/identity` | A + M |
 | Resources & Maintenance | `resources`, `WEB-INF/views/resources` | Y |
 | Reservations | `reservations`, `WEB-INF/views/reservations`, `js/reservations` | K |
-| Search (last) | `search`, `WEB-INF/views/search`, `js/search` | A + M |
+| Search (last) | `search`, `WEB-INF/views/search` | A + M |
 | Shared: `config`, `common`, `WEB-INF/views/common`, `home.jsp`, `error.jsp`, `css/app.css`, `js/api.js`, `V1/V2` migrations | PM approves every change |   |
 
 ## Data contract (shared database)
@@ -34,12 +34,12 @@ public interface AvailabilityService {
     boolean isAvailable(Long resourceId, LocalDateTime start, LocalDateTime end);
 }
 ```
-K merges this signature early (even with a simple body). Search calls it for the Availability and Date/Time strategies. Everything else is shared through tables.
+K merges this signature early (even with a simple body). Search calls it for the Availability and Date/Time strategies. Everything else is shared through tables, except that the search page lists departments through Identity's `FacultyManagementService` and its page beans.
 Early merges that unblock others: PM merges the `Resource` entity + repository first; K merges `Reservation` entity + `AvailabilityService` first.
 
 ## Conventions
 - **API:** JSON under `/api/<slice>/...`. Admin-only: `/api/admin/**`. Lab admin or system admin: `/api/lab/**` (enforced in SecurityConfig).
-- **Pages:** a `@Controller` in the slice returns a view name (`"identity/login"` renders `WEB-INF/views/identity/login.jsp`). Page URLs have no `/api` and follow the API's role paths (`/admin/**`, `/lab/**`); logged-out visitors are redirected to `/login`. A page starts with the prelude, sets `title`, and includes `common/header.jspf` ... `common/footer.jspf`. Resources pages use normal GET/POST forms; their controller calls the existing service layer and renders the result directly. Other JSP pages may use `api(method, path, body)` in `js/api.js` to call the JSON APIs. Page access is guarded by the URL rules in SecurityConfig (`/admin/**`, `/lab/**`), not `@PreAuthorize`, so a denied visitor sees `error.jsp`. Keep `.jsp` files ASCII (write `&middot;`, not `·`): JSP reads its source as ISO-8859-1. Data shown on the page may contain any characters. Print user data with `<c:out>`.
+- **Pages:** a `@Controller` in the slice returns a view name (`"identity/login"` renders `WEB-INF/views/identity/login.jsp`). Page URLs have no `/api` and follow the API's role paths (`/admin/**`, `/lab/**`); logged-out visitors are redirected to `/login`. A page starts with the prelude, sets `title`, and includes `common/header.jspf` ... `common/footer.jspf`. Identity, search and resources pages use normal GET/POST forms; their controllers call the existing service layer and render the result directly, and the pages set `noJavaScript` so the header leaves `api.js` out. Identity and search controllers put beans in the `Model` (public classes with getters: JSP cannot read a record as `${user.name}`) and handle their own exceptions, otherwise the visitor sees the API's JSON error. Other JSP pages may use `api(method, path, body)` in `js/api.js` to call the JSON APIs. Page access is guarded by the URL rules in SecurityConfig (`/admin/**`, `/lab/**`), not `@PreAuthorize`, so a denied visitor sees `error.jsp`. Keep `.jsp` files ASCII (write `&middot;`, not `·`): JSP reads its source as ISO-8859-1. Data shown on the page may contain any characters. Print user data with `<c:out>`.
 - **Status codes:** 200/201 ok, 400 validation, 401 not logged in, 403 not allowed, 404 not found, 409 conflict (overlap, duplicate email).
 - **Errors:** always `{code, message, details}` via `GlobalExceptionHandler`.
 - **Layers:** Controller (HTTP only) -> Service (rules, `@Transactional`) -> Repository. Entities are never returned directly; use DTO records.
@@ -51,7 +51,7 @@ Early merges that unblock others: PM merges the `Resource` entity + repository f
 - **Time:** `LocalDateTime`, no time zones. Intervals are `[start, end)`: 10:00-11:00 and 11:00-12:00 do not overlap.
 - **Maintenance status:** `resources.status` retains the resource's normal status. The public catalog and search show `UNDER_MAINTENANCE` only while the current time falls inside a maintenance window, then show the saved status again. Maintenance windows cannot overlap an `APPROVED` reservation; the reservation availability check must also reject bookings overlapping any maintenance window.
 - **Deletes:** soft delete (`deleted = true`), history stays.
-- **Naming:** Java classes `PascalCase`, tables/columns `snake_case`, endpoints plural nouns, JSP pages and their scripts lowercase (`login.jsp` + `js/identity/login.js`).
+- **Naming:** Java classes `PascalCase`, tables/columns `snake_case`, endpoints plural nouns, JSP pages and their scripts lowercase (`mine.jsp` + `js/reservations/mine.js`).
 - **Git:** `main` always builds. Branch `<slice>/<short-name>`, small PRs, one reviewer from another slice, squash merge. Commit messages: `slice: what`.
 - **Definition of done (per task):** code + validation + role check + one test + demo steps added to README + PR reviewed.
 
