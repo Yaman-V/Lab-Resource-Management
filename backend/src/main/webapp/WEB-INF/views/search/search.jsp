@@ -15,6 +15,14 @@
                 <option value="MEETING_ROOM" ${param.type == 'MEETING_ROOM' ? 'selected' : ''}>Meeting room</option>
             </select>
         </label>
+        <label>Faculty
+            <select name="facultyId">
+                <option value="">Any faculty</option>
+                <c:forEach var="faculty" items="${faculties}">
+                    <option value="${faculty.id}" ${faculty.id.toString() == param.facultyId ? 'selected' : ''}><c:out value="${faculty.name}"/></option>
+                </c:forEach>
+            </select>
+        </label>
         <label>Department
             <select name="departmentId">
                 <option value="">Any department</option>

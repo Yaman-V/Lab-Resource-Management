@@ -26,7 +26,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 class ResourceSearchServiceTest {
-    private static final ResourceSearchCriteria NO_FILTERS = new ResourceSearchCriteria(null, null, null, null, null, null);
+    private static final ResourceSearchCriteria NO_FILTERS = new ResourceSearchCriteria(null, null, null, null, null, null, null);
 
     private final ResourceRepository resources = mock(ResourceRepository.class);
     private final MaintenanceWindowRepository maintenanceWindows = mock(MaintenanceWindowRepository.class);
@@ -90,11 +90,11 @@ class ResourceSearchServiceTest {
     @Test
     void strategiesIgnoreCriteriaTheyDoNotUse() {
         List<SearchStrategy> strategies = List.of(new NameSearchStrategy(), new TypeSearchStrategy(),
-                new DepartmentSearchStrategy(), new LocationSearchStrategy(), new CapacitySearchStrategy(),
+                new FacultySearchStrategy(), new DepartmentSearchStrategy(), new LocationSearchStrategy(), new CapacitySearchStrategy(),
                 new SpecsSearchStrategy());
-        ResourceSearchCriteria blankText = new ResourceSearchCriteria(" ", null, null, "", null, "  ");
+        ResourceSearchCriteria blankText = new ResourceSearchCriteria(" ", null, null, null, "", null, "  ");
         ResourceSearchCriteria everyFilter = new ResourceSearchCriteria(
-                "lab", ResourceType.LABORATORY, 1L, "Building A", 10, "testing");
+                "lab", ResourceType.LABORATORY, 2L, 1L, "Building A", 10, "testing");
 
         assertThat(strategies).allSatisfy(strategy -> {
             assertThat(strategy.toSpecification(NO_FILTERS)).isNull();

@@ -35,11 +35,11 @@ class ResourceSearchControllerTest {
     @WithMockUser
     void bindsQueryParametersToCriteria() throws Exception {
         ResourceSearchCriteria expected = new ResourceSearchCriteria(
-                "lab", ResourceType.LABORATORY, 1L, "Building A", 10, "testing");
+                "lab", ResourceType.LABORATORY, 2L, 1L, "Building A", 10, "testing");
         when(resourceSearchService.search(expected)).thenReturn(List.of());
 
         mvc.perform(get("/api/search/resources").param("name", "lab").param("type", "LABORATORY")
-                        .param("departmentId", "1").param("location", "Building A")
+                        .param("facultyId", "2").param("departmentId", "1").param("location", "Building A")
                         .param("minCapacity", "10").param("specs", "testing"))
                 .andExpect(status().isOk());
 

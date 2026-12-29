@@ -49,12 +49,12 @@ class SearchPageControllerTest {
     void showsResultsInDisplayForm() throws Exception {
         when(facultyManagementService.listFaculties()).thenReturn(List.of(
                 new FacultyResponse(1L, "Science", List.of(new DepartmentResponse(5L, 1L, "Physics")))));
-        when(resourceSearchService.search(new ResourceSearchCriteria("", ResourceType.MEETING_ROOM, null, "", null, "")))
+        when(resourceSearchService.search(new ResourceSearchCriteria("", ResourceType.MEETING_ROOM, null, null, "", null, "")))
                 .thenReturn(List.of(new ResourceSummaryResponse(1L, ResourceType.MEETING_ROOM, "Room A", null, 5L, "B1", 8,
                         ResourceStatus.UNDER_MAINTENANCE, LocalTime.of(8, 0), LocalTime.of(16, 30))));
 
         // empty fields are what the browser sends for filters left blank
-        mvc.perform(get("/search?name=&type=MEETING_ROOM&departmentId=&location=&minCapacity=&specs="))
+        mvc.perform(get("/search?name=&type=MEETING_ROOM&facultyId=&departmentId=&location=&minCapacity=&specs="))
                 .andExpect(status().isOk())
                 .andExpect(forwardedUrl("/WEB-INF/views/search/search.jsp"))
                 .andExpect(model().attribute("results", contains(allOf(
@@ -71,6 +71,8 @@ class SearchPageControllerTest {
                 .andExpect(model().attributeDoesNotExist("results"));
         mvc.perform(get("/search?departmentId=999"))
                 .andExpect(model().attribute("error", "This department does not exist"));
+        mvc.perform(get("/search?facultyId=999"))
+                .andExpect(model().attribute("error", "This faculty does not exist"));
         verify(resourceSearchService, never()).search(any());
     }
 }

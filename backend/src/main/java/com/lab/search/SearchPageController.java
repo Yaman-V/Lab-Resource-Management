@@ -30,6 +30,10 @@ class SearchPageController {
         List<FacultyBean> faculties = FacultyBean.listOf(facultyManagementService.listFaculties());
         model.addAttribute("faculties", faculties);
         Map<Long, String> departmentNames = departmentNames(faculties);
+        if (!errors.hasErrors() && criteria.facultyId() != null
+                && faculties.stream().noneMatch(faculty -> faculty.getId().equals(criteria.facultyId()))) {
+            errors.reject("faculty", "This faculty does not exist");
+        }
         if (!errors.hasErrors() && criteria.departmentId() != null && !departmentNames.containsKey(criteria.departmentId())) {
             errors.reject("department", "This department does not exist");
         }
