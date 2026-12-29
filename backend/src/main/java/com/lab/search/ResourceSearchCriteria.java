@@ -21,8 +21,7 @@ public record ResourceSearchCriteria(
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
         @DateTimeFormat(pattern = "HH:mm") LocalTime from,
         @DateTimeFormat(pattern = "HH:mm") LocalTime to,
-        Boolean availableNow,
-        Boolean authorizedOnly) {
+        Boolean availableNow) {
 
     @AssertTrue(message = "enter a date, a start time and a later end time, not in the past")
     boolean isPeriod() {

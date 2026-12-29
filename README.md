@@ -149,18 +149,18 @@ The same through the API:
 
 ## Search resources
 
-1. Log in as any user and click **Search** in the top bar. All visible resources are listed.
+1. Log in as `faculty@univ.edu` and click **Search** in the top bar. All visible resources are listed.
 2. Fill in any filters (name, type, faculty, department, location, minimum capacity, specifications such as `ubuntu`) and click **Search**; only resources matching all of them remain. An invalid filter typed into the address bar shows an error. The filters stay in the address bar, so refresh and Back keep the search.
 3. To find what is free at a certain time, fill in **Free on**, **From** and **To** together. The seed data is dated from the day the database was created: on the day after that, 10:00-11:00 leaves out SE Lab 1 (approved reservation) and 13:00-14:00 leaves out the oscilloscope (maintenance). A missing field, an end before the start, or a past time shows an error.
 4. Tick **Available now** for resources that are free at this moment; outside operating hours the list is empty.
-5. Tick **Authorized for me** for the resources of your own department (our assumption A5; a system admin sees all). `student1` gets the three Software Engineering resources, `student2` gets only the oscilloscope. It only filters the search; it does not restrict booking.
+5. Students only see the resources they are authorized for, which we take to be those of their own department (assumption A5). Search without filters as `student1`: only the three Software Engineering resources appear. As `student2`: only the oscilloscope.
 6. Click a resource's name to open its details.
 
 The same through the API:
 
-1. Log in as any user (e.g. `student1@univ.edu`, cookie in `student.txt`).
-2. `curl -b student.txt "http://localhost:8080/api/search/resources?type=SCIENTIFIC_EQUIPMENT"` returns the oscilloscope and the spectrometer.
-3. Combine filters (all optional, joined with AND): `name`, `type`, `facultyId`, `departmentId`, `location`, `minCapacity`, `specs` (free text over the description, supported activities, computer specs/software/OS, equipment model and room facilities), `date` + `from` + `to` (free for that whole period, e.g. `date=2027-01-05&from=10:00&to=11:00`), `availableNow=true`, and `authorizedOnly=true`, e.g. `?departmentId=1&minCapacity=12` or `?specs=ubuntu`.
+1. Log in as `faculty@univ.edu` (cookie in `faculty.txt`); a student gets only the resources of their own department.
+2. `curl -b faculty.txt "http://localhost:8080/api/search/resources?type=SCIENTIFIC_EQUIPMENT"` returns the oscilloscope and the spectrometer.
+3. Combine filters (all optional, joined with AND): `name`, `type`, `facultyId`, `departmentId`, `location`, `minCapacity`, `specs` (free text over the description, supported activities, computer specs/software/OS, equipment model and room facilities), `date` + `from` + `to` (free for that whole period, e.g. `date=2027-01-05&from=10:00&to=11:00`), and `availableNow=true`, e.g. `?departmentId=1&minCapacity=12` or `?specs=ubuntu`.
 4. Inactive and deleted resources never appear; a resource inside a maintenance window shows `UNDER_MAINTENANCE`. Invalid values (e.g. `type=SPACESHIP`, `minCapacity=0`) return `400`.
 
 ## Seed accounts (password for all: `Password123!`)

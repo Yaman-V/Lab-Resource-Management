@@ -63,6 +63,6 @@ class AvailabilityStrategiesTest {
     }
 
     private static ResourceSearchCriteria criteria(LocalDate date, LocalTime from, LocalTime to, Boolean availableNow) {
-        return new ResourceSearchCriteria(null, null, null, null, null, null, null, date, from, to, availableNow, null);
+        return new ResourceSearchCriteria(null, null, null, null, null, null, null, date, from, to, availableNow);
     }
 }

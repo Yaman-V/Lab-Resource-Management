@@ -40,14 +40,14 @@ class ResourceSearchControllerTest {
     void bindsQueryParametersToCriteria() throws Exception {
         ResourceSearchCriteria expected = new ResourceSearchCriteria(
                 "lab", ResourceType.LABORATORY, 2L, 1L, "Building A", 10, "testing",
-                LocalDate.of(2099, 1, 5), LocalTime.of(10, 0), LocalTime.of(11, 30), true, true);
+                LocalDate.of(2099, 1, 5), LocalTime.of(10, 0), LocalTime.of(11, 30), true);
         when(resourceSearchService.search(expected)).thenReturn(List.of());
 
         mvc.perform(get("/api/search/resources").param("name", "lab").param("type", "LABORATORY")
                         .param("facultyId", "2").param("departmentId", "1").param("location", "Building A")
                         .param("minCapacity", "10").param("specs", "testing")
                         .param("date", "2099-01-05").param("from", "10:00").param("to", "11:30")
-                        .param("availableNow", "true").param("authorizedOnly", "true"))
+                        .param("availableNow", "true"))
                 .andExpect(status().isOk());
 
         verify(resourceSearchService).search(expected);
