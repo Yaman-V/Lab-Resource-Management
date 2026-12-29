@@ -1,5 +1,6 @@
 package com.lab.reservations;
 
+import com.lab.identity.Role;
 import com.lab.identity.User;
 import com.lab.identity.UserRepository;
 import com.lab.resources.Resource;
@@ -39,6 +40,10 @@ public class ReservationService {
         // SELECT ... FOR UPDATE: other transactions locking this resource wait until we commit.
         Resource resource = entityManager.find(Resource.class, request.resourceId(), LockModeType.PESSIMISTIC_WRITE);
         if (resource == null || resource.isDeleted()) {
+            throw new ResourceNotFoundException(request.resourceId());
+        }
+        // Students only book their own department's resources, the same rule as search.
+        if (user.getRole() == Role.STUDENT && !resource.getDepartmentId().equals(user.getDepartmentId())) {
             throw new ResourceNotFoundException(request.resourceId());
         }
         // Checked only after the lock, so the answer cannot go stale before we save.
