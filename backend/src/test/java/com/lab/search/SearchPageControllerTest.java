@@ -75,6 +75,9 @@ class SearchPageControllerTest {
                 .andExpect(model().attribute("error", "This department does not exist"));
         mvc.perform(get("/search?facultyId=999"))
                 .andExpect(model().attribute("error", "This faculty does not exist"));
+        mvc.perform(get("/search?date=2099-01-05"))
+                .andExpect(model().attribute("error", containsString("period: enter a date")))
+                .andExpect(model().attributeDoesNotExist("results"));
         verify(resourceSearchService, never()).search(any());
     }
 }

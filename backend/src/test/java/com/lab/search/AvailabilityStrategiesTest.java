@@ -3,16 +3,20 @@ package com.lab.search;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.lab.reservations.AvailabilityService;
 import com.lab.resources.Resource;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class AvailabilityStrategiesTest {
     private static final LocalDate DATE = LocalDate.of(2099, 1, 5);
@@ -45,10 +49,17 @@ class AvailabilityStrategiesTest {
     }
 
     @Test
-    void availableNowAsksAboutTheResource() {
+    void availableNowAsksAboutTheNextMinute() {
         assertThat(availability.matches(resource, criteria(null, null, null, true))).isFalse();
         when(availabilityService.isAvailable(eq(7L), any(), any())).thenReturn(true);
+        LocalDateTime before = LocalDateTime.now();
         assertThat(availability.matches(resource, criteria(null, null, null, true))).isTrue();
+
+        ArgumentCaptor<LocalDateTime> start = ArgumentCaptor.forClass(LocalDateTime.class);
+        ArgumentCaptor<LocalDateTime> end = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(availabilityService, atLeastOnce()).isAvailable(eq(7L), start.capture(), end.capture());
+        assertThat(start.getValue()).isBetween(before, LocalDateTime.now());
+        assertThat(end.getValue()).isEqualTo(start.getValue().plusMinutes(1));
     }
 
     private static ResourceSearchCriteria criteria(LocalDate date, LocalTime from, LocalTime to, Boolean availableNow) {
