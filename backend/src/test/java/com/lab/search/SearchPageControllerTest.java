@@ -59,6 +59,7 @@ class SearchPageControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(forwardedUrl("/WEB-INF/views/search/search.jsp"))
                 .andExpect(model().attribute("results", contains(allOf(
+                        hasProperty("id", is(1L)),
                         hasProperty("type", is("Meeting room")), hasProperty("department", is("Physics")),
                         hasProperty("hours", is("08:00-16:30")), hasProperty("status", is("Under maintenance"))))));
     }

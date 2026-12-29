@@ -62,7 +62,7 @@
             <tbody>
             <c:forEach var="resource" items="${results}">
                 <tr>
-                    <td><c:out value="${resource.name}"/></td>
+                    <td><a href="/resources/${resource.id}"><c:out value="${resource.name}"/></a></td>
                     <td>${resource.type}</td>
                     <td><c:out value="${resource.department}"/></td>
                     <td><c:out value="${resource.location}"/></td>

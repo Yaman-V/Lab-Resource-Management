@@ -9,6 +9,7 @@ import org.springframework.util.StringUtils;
 public class SearchResultBean {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
+    private final Long id;
     private final String name;
     private final String type;
     private final String department;
@@ -18,6 +19,7 @@ public class SearchResultBean {
     private final String status;
 
     SearchResultBean(ResourceSummaryResponse resource, String department) {
+        this.id = resource.id();
         this.name = resource.name();
         this.type = label(resource.type());
         this.department = department;
@@ -32,6 +34,7 @@ public class SearchResultBean {
         return StringUtils.capitalize(value.name().toLowerCase(Locale.ROOT).replace('_', ' '));
     }
 
+    public Long getId() { return id; }
     public String getName() { return name; }
     public String getType() { return type; }
     public String getDepartment() { return department; }
