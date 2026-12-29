@@ -38,6 +38,10 @@
         <label>Location <input name="location" maxlength="200" value="<c:out value='${param.location}'/>"></label>
         <label>Minimum capacity <input name="minCapacity" type="number" min="1" value="<c:out value='${param.minCapacity}'/>"></label>
         <label>Specifications <input name="specs" maxlength="200" placeholder="e.g. ubuntu, projector" value="<c:out value='${param.specs}'/>"></label>
+        <label>Free on <input name="date" type="date" value="<c:out value='${param.date}'/>"></label>
+        <label>From <input name="from" type="time" value="<c:out value='${param.from}'/>"></label>
+        <label>To <input name="to" type="time" value="<c:out value='${param.to}'/>"></label>
+        <label class="checkbox"><input name="availableNow" type="checkbox" value="true" ${param.availableNow == 'true' ? 'checked' : ''}> Available now</label>
         <button type="submit">Search</button>
     </form>
     <c:if test="${not empty error}"><p class="error" role="alert"><c:out value="${error}"/></p></c:if>

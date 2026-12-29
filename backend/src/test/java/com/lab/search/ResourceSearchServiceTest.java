@@ -26,7 +26,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 class ResourceSearchServiceTest {
-    private static final ResourceSearchCriteria NO_FILTERS = new ResourceSearchCriteria(null, null, null, null, null, null, null);
+    private static final ResourceSearchCriteria NO_FILTERS = new ResourceSearchCriteria(
+            null, null, null, null, null, null, null, null, null, null, null);
 
     private final ResourceRepository resources = mock(ResourceRepository.class);
     private final MaintenanceWindowRepository maintenanceWindows = mock(MaintenanceWindowRepository.class);
@@ -92,15 +93,34 @@ class ResourceSearchServiceTest {
         List<SearchStrategy> strategies = List.of(new NameSearchStrategy(), new TypeSearchStrategy(),
                 new FacultySearchStrategy(), new DepartmentSearchStrategy(), new LocationSearchStrategy(), new CapacitySearchStrategy(),
                 new SpecsSearchStrategy());
-        ResourceSearchCriteria blankText = new ResourceSearchCriteria(" ", null, null, null, "", null, "  ");
+        ResourceSearchCriteria blankText = new ResourceSearchCriteria(" ", null, null, null, "", null, "  ",
+                null, null, null, false);
         ResourceSearchCriteria everyFilter = new ResourceSearchCriteria(
-                "lab", ResourceType.LABORATORY, 2L, 1L, "Building A", 10, "testing");
+                "lab", ResourceType.LABORATORY, 2L, 1L, "Building A", 10, "testing",
+                null, null, null, null);
 
         assertThat(strategies).allSatisfy(strategy -> {
             assertThat(strategy.toSpecification(NO_FILTERS)).isNull();
             assertThat(strategy.toSpecification(blankText)).isNull();
             assertThat(strategy.toSpecification(everyFilter)).isNotNull();
         });
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void dropsResourcesThatAStrategyDoesNotMatch() {
+        Resource free = resource(1L, "Free");
+        Resource booked = resource(2L, "Booked");
+        when(resources.findAll(any(Specification.class), any(Sort.class))).thenReturn(List.of(booked, free));
+        SearchStrategy onlyFree = new SearchStrategy() {
+            @Override
+            public boolean matches(Resource resource, ResourceSearchCriteria criteria) {
+                return resource == free;
+            }
+        };
+        ResourceSearchService service = new ResourceSearchService(List.of(onlyFree), resources, maintenanceWindows);
+
+        assertThat(service.search(NO_FILTERS)).extracting(ResourceSummaryResponse::name).containsExactly("Free");
     }
 
     private static Resource resource(Long id, String name) {

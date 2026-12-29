@@ -36,7 +36,9 @@ public class ResourceSearchService {
                 .map(strategy -> strategy.toSpecification(criteria))
                 .filter(Objects::nonNull)
                 .reduce(VISIBLE_IN_CATALOG, Specification::and);
-        List<Resource> found = resources.findAll(filters, Sort.by("name"));
+        List<Resource> found = resources.findAll(filters, Sort.by("name")).stream()
+                .filter(resource -> strategies.stream().allMatch(strategy -> strategy.matches(resource, criteria)))
+                .toList();
         Set<Long> underMaintenance = found.isEmpty() ? Set.of() : Set.copyOf(maintenanceWindows.findActiveResourceIds(
                 found.stream().map(Resource::getId).toList(), LocalDateTime.now()));
         return found.stream().map(resource -> toSummary(resource, underMaintenance)).toList();
