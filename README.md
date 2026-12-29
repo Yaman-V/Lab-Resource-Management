@@ -151,7 +151,7 @@ The same through the API:
 
 1. Log in as any user and click **Search** in the top bar. All visible resources are listed.
 2. Fill in any filters (name, type, faculty, department, location, minimum capacity, specifications such as `ubuntu`) and click **Search**; only resources matching all of them remain. An invalid filter typed into the address bar shows an error. The filters stay in the address bar, so refresh and Back keep the search.
-3. To find what is free at a certain time, fill in **Free on**, **From** and **To** together. With the seed data, tomorrow 10:00-11:00 leaves out SE Lab 1 (approved reservation) and tomorrow 13:00-14:00 leaves out the oscilloscope (maintenance). A missing field, an end before the start, or a past time shows an error.
+3. To find what is free at a certain time, fill in **Free on**, **From** and **To** together. The seed data is dated from the day the database was created: on the day after that, 10:00-11:00 leaves out SE Lab 1 (approved reservation) and 13:00-14:00 leaves out the oscilloscope (maintenance). A missing field, an end before the start, or a past time shows an error.
 4. Tick **Available now** for resources that are free at this moment; outside operating hours the list is empty.
 5. Tick **Authorized for me** for the resources of your own department (our assumption A5; a system admin sees all). `student1` gets the three Software Engineering resources, `student2` gets only the oscilloscope. It only filters the search; it does not restrict booking.
 6. Click a resource's name to open its details.
