@@ -17,7 +17,11 @@
         <c:if test="${not empty pageContext.request.remoteUser}">
             <a href="/">Home</a>
             <a href="/search">Search</a>
-            <a href="/reservations/new">Book</a>
+                        <a href="/search">Search</a>
+            <c:if test="${pageContext.request.isUserInRole('STUDENT') or pageContext.request.isUserInRole('FACULTY')}">
+                <a href="/reservations/new">Book</a>
+            </c:if>
+<a href="/reservations">My reservations</a>
 <a href="/reservations">My reservations</a>
 <c:if test="${pageContext.request.isUserInRole('LAB_ADMIN') or pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
     <a href="/lab/reservations">Lab reservations</a>
