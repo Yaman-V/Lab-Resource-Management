@@ -85,6 +85,23 @@ final class ResourcePageView {
         return view;
     }
 
+    static Map<String, Object> utilization(ResourceUtilizationResponse report) {
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("percent", report.utilizationPercent().toPlainString());
+        view.put("bookedHours", hours(report.bookedMinutes()));
+        view.put("schedulableHours", hours(report.schedulableMinutes()));
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (String status : new String[] {"PENDING_APPROVAL", "APPROVED", "COMPLETED", "REJECTED", "CANCELLED"}) {
+            counts.put(label(status), report.statusCounts().getOrDefault(status, 0L));
+        }
+        view.put("counts", counts);
+        return view;
+    }
+
+    private static String hours(long minutes) {
+        return String.format(Locale.ROOT, "%.1f", minutes / 60.0);
+    }
+
     private static String dateTime(java.time.LocalDateTime value) {
         return value == null ? "" : value.toString().substring(0, 16).replace('T', ' ');
     }

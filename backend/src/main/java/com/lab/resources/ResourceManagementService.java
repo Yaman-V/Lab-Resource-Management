@@ -204,6 +204,22 @@ public class ResourceManagementService {
         return reservationReadRepository.findHistoryByResourceId(resourceId);
     }
 
+    @Transactional(readOnly = true)
+    public ResourceUtilizationResponse utilization(
+            Authentication authentication, Long resourceId, LocalDateTime from, LocalDateTime to) {
+        if (from == null || to == null || !to.isAfter(from)) {
+            throw new ResourceRequestException("The end date must not be before the start date");
+        }
+        if (to.isAfter(from.plusDays(366))) {
+            throw new ResourceRequestException("Choose a range of at most 366 days");
+        }
+        Resource resource = findManagedResource(loadActor(authentication), resourceId);
+        return ResourceUtilizationCalculator.calculate(
+                resourceId, from, to, resource.getOpenTime(), resource.getCloseTime(),
+                reservationReadRepository.findOverlappingByResourceId(resourceId, from, to),
+                maintenanceWindowRepository.findOverlapping(resourceId, from, to));
+    }
+
     private ResourceDetailResponse toDetail(Resource resource) {
         return ResourceResponseMapper.toDetail(resource, effectiveStatus(resource));
     }

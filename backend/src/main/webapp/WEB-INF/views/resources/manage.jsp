@@ -24,6 +24,7 @@
                         <div class="resource-actions">
                             <a href="/lab/resources/${resource.id}/edit">Edit</a>
                             <a href="/lab/resources/${resource.id}/history">History</a>
+                            <a href="/lab/resources/${resource.id}/utilization">Utilization</a>
                             <form method="post" action="/lab/resources/${resource.id}/delete">
                                 <button type="submit" class="danger">Delete</button>
                             </form>

@@ -1,6 +1,7 @@
 package com.lab.resources;
 
 import com.lab.reservations.Reservation;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -17,4 +18,14 @@ public interface ResourceReservationReadRepository extends Repository<Reservatio
             ORDER BY r.startTime DESC, r.id DESC
             """)
     List<ResourceReservationHistoryResponse> findHistoryByResourceId(@Param("resourceId") Long resourceId);
+
+    @Query("""
+            SELECT new com.lab.resources.ReservationTimeRange(r.startTime, r.endTime, CAST(r.status AS string))
+            FROM Reservation r
+            WHERE r.resourceId = :resourceId AND r.startTime < :to AND r.endTime > :from
+            """)
+    List<ReservationTimeRange> findOverlappingByResourceId(
+            @Param("resourceId") Long resourceId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
 }

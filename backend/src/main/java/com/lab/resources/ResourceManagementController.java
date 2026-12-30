@@ -1,7 +1,9 @@
 package com.lab.resources;
 
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -64,6 +66,30 @@ public class ResourceManagementController {
                 .toList());
         model.addAttribute("noJavaScript", true);
         return "resources/history";
+    }
+
+    @GetMapping("/{id}/utilization")
+    public String utilization(
+            Authentication authentication,
+            @PathVariable Long id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            Model model) {
+        LocalDate last = to != null ? to : LocalDate.now();
+        LocalDate first = from != null ? from : last.minusDays(29);
+        model.addAttribute("resourceId", id);
+        model.addAttribute("resourceName", resourceManagementService.getResource(authentication, id).name());
+        model.addAttribute("from", first.toString());
+        model.addAttribute("to", last.toString());
+        try {
+            // the "to" date is inclusive, so the range ends at the start of the next day
+            model.addAttribute("report", ResourcePageView.utilization(resourceManagementService.utilization(
+                    authentication, id, first.atStartOfDay(), last.plusDays(1).atStartOfDay())));
+        } catch (ResourceRequestException ex) {
+            model.addAttribute("error", ex.getMessage());
+        }
+        model.addAttribute("noJavaScript", true);
+        return "resources/utilization";
     }
 
     @GetMapping("/{id}/image")
