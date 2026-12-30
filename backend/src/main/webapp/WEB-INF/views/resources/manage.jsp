@@ -2,7 +2,7 @@
 <c:set var="title" value="Manage resources"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <h1>Manage resources</h1>
-<p><a href="/resources">Public catalog</a></p>
+<p><a href="/resources">Resource catalog</a></p>
 <c:if test="${not empty notice}"><p class="notice" role="status"><c:out value="${notice}"/></p></c:if>
 <c:if test="${not empty error}"><p class="error" role="alert"><c:out value="${error}"/></p></c:if>
 <p><a class="button-link" href="/lab/resources/new">Create resource</a></p>

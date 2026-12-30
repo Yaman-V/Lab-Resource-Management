@@ -63,7 +63,7 @@ Start the PostgreSQL Windows service, then run `LabReservationApplication` in In
 ## Browse the resource catalog
 
 1. Start the backend as described above.
-2. Open `/resources` in the browser; the server renders the catalog without signing in or running browser JavaScript.
+2. Open `/resources` in the browser; after signing in, the server renders the catalog without browser JavaScript; logged-out visitors are redirected to `/login`. Students see only their own department's resources.
 3. Open a resource to view its details, type-specific fields, status, and image when one is set. Soft-deleted and `INACTIVE` resources are hidden; `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
 
 ## Manage resources

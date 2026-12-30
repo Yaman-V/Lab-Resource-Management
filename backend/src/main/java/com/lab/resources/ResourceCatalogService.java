@@ -1,9 +1,13 @@
 package com.lab.resources;
 
+import com.lab.identity.User;
+import com.lab.identity.UserRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,16 +16,24 @@ public class ResourceCatalogService {
     private final ResourceRepository resourceRepository;
     private final MaintenanceWindowRepository maintenanceWindowRepository;
 
+    private final UserRepository userRepository;
+
     public ResourceCatalogService(
-            ResourceRepository resourceRepository, MaintenanceWindowRepository maintenanceWindowRepository) {
+            ResourceRepository resourceRepository, MaintenanceWindowRepository maintenanceWindowRepository,
+            UserRepository userRepository) {
+        this.userRepository = userRepository;
         this.resourceRepository = resourceRepository;
         this.maintenanceWindowRepository = maintenanceWindowRepository;
     }
 
     @Transactional(readOnly = true)
-    public List<ResourceSummaryResponse> listResources() {
+    public List<ResourceSummaryResponse> listResources(Authentication authentication) {
+        Long departmentId = studentDepartment(authentication);
         List<Resource> resources =
-                resourceRepository.findByDeletedFalseAndStatusNotOrderByNameAsc(ResourceStatus.INACTIVE);
+                resourceRepository.findByDeletedFalseAndStatusNotOrderByNameAsc(ResourceStatus.INACTIVE)
+                        .stream()
+                        .filter(resource -> isVisible(resource, departmentId))
+                        .toList();
         Set<Long> activeResourceIds = activeResourceIds(resources);
         return resources.stream()
                 .map(resource -> ResourceResponseMapper.toSummary(
@@ -30,22 +42,42 @@ public class ResourceCatalogService {
     }
 
     @Transactional(readOnly = true)
-    public ResourceDetailResponse getResource(Long id) {
-        Resource resource = resourceRepository
-                .findByIdAndDeletedFalseAndStatusNot(id, ResourceStatus.INACTIVE)
-                .orElseThrow(() -> new ResourceNotFoundException(id));
+    public ResourceDetailResponse getResource(Authentication authentication, Long id) {
+        Resource resource = findVisible(authentication, id);
         return ResourceResponseMapper.toDetail(resource, effectiveStatus(resource));
     }
 
     @Transactional(readOnly = true)
-    public String getImagePath(Long id) {
-        Resource resource = resourceRepository
-                .findByIdAndDeletedFalseAndStatusNot(id, ResourceStatus.INACTIVE)
-                .orElseThrow(() -> new ResourceNotFoundException(id));
+    public String getImagePath(Authentication authentication, Long id) {
+        Resource resource = findVisible(authentication, id);
         if (resource.getImagePath() == null) {
             throw new ResourceNotFoundException(id);
         }
         return resource.getImagePath();
+    }
+
+    private Resource findVisible(Authentication authentication, Long id) {
+        Long departmentId = studentDepartment(authentication);
+        return resourceRepository
+                .findByIdAndDeletedFalseAndStatusNot(id, ResourceStatus.INACTIVE)
+                .filter(resource -> isVisible(resource, departmentId))
+                .orElseThrow(() -> new ResourceNotFoundException(id));
+    }
+
+    /** Students see only their own department (assumption A5); null means no restriction. */
+    private Long studentDepartment(Authentication authentication) {
+        boolean student = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_STUDENT".equals(authority.getAuthority()));
+        if (!student) {
+            return null;
+        }
+        return userRepository.findByEmail(authentication.getName())
+                .map(User::getDepartmentId)
+                .orElseThrow(() -> new AccessDeniedException("Authenticated user was not found"));
+    }
+
+    private static boolean isVisible(Resource resource, Long departmentId) {
+        return departmentId == null || departmentId.equals(resource.getDepartmentId());
     }
 
     private Set<Long> activeResourceIds(List<Resource> resources) {

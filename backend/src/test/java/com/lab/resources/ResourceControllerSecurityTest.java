@@ -44,8 +44,9 @@ class ResourceControllerSecurityTest {
     private ResourceImageStorage imageStorage;
 
     @Test
-    void showsPublicCatalogToAnonymousVisitors() throws Exception {
-        when(resourceCatalogService.listResources()).thenReturn(List.of());
+    @WithMockUser(roles = "FACULTY")
+    void showsCatalogToLoggedInUsers() throws Exception {
+        when(resourceCatalogService.listResources(any())).thenReturn(List.of());
 
         mockMvc.perform(get("/resources"))
                 .andExpect(status().isOk())
@@ -53,8 +54,9 @@ class ResourceControllerSecurityTest {
     }
 
     @Test
-    void showsPublicResourceDetailsToAnonymousVisitors() throws Exception {
-        when(resourceCatalogService.getResource(7L)).thenReturn(laboratory());
+    @WithMockUser(roles = "FACULTY")
+    void showsResourceDetailsToLoggedInUsers() throws Exception {
+        when(resourceCatalogService.getResource(any(), eq(7L))).thenReturn(laboratory());
 
         mockMvc.perform(get("/resources/7"))
                 .andExpect(status().isOk())
@@ -62,9 +64,10 @@ class ResourceControllerSecurityTest {
     }
 
     @Test
-    void servesPublicResourceImage() throws Exception {
+    @WithMockUser(roles = "FACULTY")
+    void servesResourceImageToLoggedInUsers() throws Exception {
         byte[] image = new byte[] {1, 2, 3};
-        when(resourceCatalogService.getImagePath(7L)).thenReturn("lab.png");
+        when(resourceCatalogService.getImagePath(any(), eq(7L))).thenReturn("lab.png");
         when(imageStorage.load("lab.png"))
                 .thenReturn(Optional.of(new ResourceImageStorage.StoredImage(image, MediaType.IMAGE_PNG)));
 
@@ -75,12 +78,18 @@ class ResourceControllerSecurityTest {
     }
 
     @Test
-    void rendersNotFoundPageForMissingPublicResource() throws Exception {
-        when(resourceCatalogService.getResource(42L)).thenThrow(new ResourceNotFoundException(42L));
+    @WithMockUser(roles = "FACULTY")
+    void rendersNotFoundPageForMissingResource() throws Exception {
+        when(resourceCatalogService.getResource(any(), eq(42L))).thenThrow(new ResourceNotFoundException(42L));
 
         mockMvc.perform(get("/resources/42"))
                 .andExpect(status().isNotFound())
                 .andExpect(forwardedUrl("/WEB-INF/views/error.jsp"));
+    }
+
+    @Test
+    void redirectsAnonymousCatalogVisitorsToLogin() throws Exception {
+        mockMvc.perform(get("/resources")).andExpect(redirectedUrl("/login"));
     }
 
     @Test
