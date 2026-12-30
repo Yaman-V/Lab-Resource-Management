@@ -18,10 +18,14 @@ public class ResourceManagementService {
     private final UserRepository userRepository;
     private final MaintenanceWindowRepository maintenanceWindowRepository;
 
+    private final ResourceReservationReadRepository reservationReadRepository;
+
     public ResourceManagementService(
+            ResourceReservationReadRepository reservationReadRepository,
             ResourceRepository resourceRepository,
             UserRepository userRepository,
             MaintenanceWindowRepository maintenanceWindowRepository) {
+        this.reservationReadRepository = reservationReadRepository;
         this.resourceRepository = resourceRepository;
         this.userRepository = userRepository;
         this.maintenanceWindowRepository = maintenanceWindowRepository;
@@ -191,6 +195,13 @@ public class ResourceManagementService {
         MaintenanceWindow window = maintenanceWindowRepository.findByIdAndResourceId(windowId, resourceId)
                 .orElseThrow(() -> new ResourceNotFoundException(windowId));
         maintenanceWindowRepository.delete(window);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResourceReservationHistoryResponse> reservationHistory(
+            Authentication authentication, Long resourceId) {
+        findManagedResource(loadActor(authentication), resourceId);
+        return reservationReadRepository.findHistoryByResourceId(resourceId);
     }
 
     private ResourceDetailResponse toDetail(Resource resource) {
