@@ -11,6 +11,9 @@
         <ul class="resource-list">
             <c:forEach var="resource" items="${resources}">
                 <li class="card">
+                    <c:if test="${not empty resource.imageUrl}">
+                        <img class="resource-image" src="<c:out value='${resource.imageUrl}'/>" alt="<c:out value='${resource.name}'/>">
+                    </c:if>
                     <h2><a href="/resources/${resource.id}"><c:out value="${resource.name}"/></a></h2>
                     <p><c:out value="${resource.typeLabel}"/> &middot;
                         <c:out value="${resource.location}" default="Location not specified"/></p>

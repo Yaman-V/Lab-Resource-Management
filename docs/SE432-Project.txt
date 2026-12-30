@@ -1,0 +1,194 @@
+Course: SE432 – Software Engineering for Web Applications
+Team: Maximum 3 students
+Deadline: Saturday 11:59 PM, January 2nd, 2027 (SHARP DEADLINE)
+Objective
+Develop a Java-based web application that allows university students, faculty members, and laboratory administrators to manage and reserve university laboratories, equipment, and specialized facilities. The system supports resource management, reservation requests, approval workflows, availability tracking, maintenance scheduling, and user management.
+1. Problem Statement
+Universities provide laboratories, specialized equipment, and shared facilities that must be allocated among students, faculty members, and research groups. Managing these resources manually can lead to scheduling conflicts, double bookings, inefficient resource utilization, and difficulties tracking equipment availability. This project aims to develop a centralized platform that allows university users to discover available resources, submit reservation requests, and manage their bookings. Laboratory administrators can manage resources, approve or reject requests, track equipment usage, and schedule maintenance.
+2. Technical Stack & Architecture
+* Backend: Java Servlets
+* Frontend: JSP, HTML, CSS, JavaScript (Bootstrap optional)
+* Database: MySQL, PostgreSQL, or any RDBMS
+* Architecture: MVC (Model-View-Controller)
+   Design Patterns Required
+* Strategy Pattern: Resource search and filtering
+* Factory Method Pattern: Resource creation for different resource types
+3. Functional Requirements
+   User Management
+* Registration and login
+* Users register using:
+o Full name
+o University email
+o Password
+o Faculty
+o Department
+o University ID
+* Login using email and password
+   User Roles
+A. Student
+* Browse available resources
+* Submit reservation requests
+* View reservation status
+* Cancel reservations
+* View reservation history
+B. Faculty Member
+* Browse and reserve resources
+* Reserve resources for research or teaching
+* Submit reservation requests
+* View and manage his/her reservations
+C. Laboratory Administrator
+* Create and manage resources
+* Approve or reject reservation requests
+* Manage resource availability
+* Schedule maintenance
+* Track resource usage
+D. System Administrator
+* View and manage users
+* Block and unblock accounts
+* Manage departments and laboratories
+* View and manage all resources and reservations
+Session Management
+* Each authenticated user must have an HttpSession object.
+* User information and role must be maintained during the session.
+* Unauthorized users must not access protected pages.
+* Logout must invalidate the user's session.
+User Profiles
+* Users can view and update their own profiles.
+* Administrators can view, block, unblock, and delete users.
+
+
+4. Resource Management (Factory Method Pattern)
+Resources must be created using a ResourceFactory.
+Resource Types
+* Laboratory
+* Computer Workstation
+* Scientific Equipment
+* Meeting Room
+Common Resource Fields
+* Resource Name
+* Resource Description
+* Resource Type
+* Faculty / Department
+* Location
+* Capacity (if applicable)
+* Availability Status
+* Operating Hours
+* Resource Image (maximum 5MB)
+Resource-Specific Fields
+A. Laboratory
+* Laboratory Number
+* Laboratory Supervisor
+* Available Workstations
+* Supported Activities
+B. Computer Workstation
+* Computer Specifications
+* Installed Software
+* Operating System
+C. Scientific Equipment
+* Equipment Model
+* Equipment Serial Number
+* Usage Instructions
+* Required Training / Authorization
+
+D. Meeting Room
+* Room Number
+* Seating Capacity
+* Available Facilities
+Resource Administrator Features
+* Create, edit, and delete resources
+* View resource reservation history
+* Activate or deactivate resources
+* Schedule maintenance
+* Mark resources as unavailable
+* View resource utilization
+Resource Status
+* Available
+* Unavailable
+* Under Maintenance
+* Inactive
+5. Reservation Workflow
+Reservation Steps
+1. A user searches for an available resource.
+2. The user selects a resource and specifies a reservation date, start time, and end time.
+3. The user submits a reservation request.
+4. The system checks resource availability.
+5. The reservation is recorded with a status of Pending Approval.
+6. The laboratory administrator approves or rejects the request.
+7. The user can view the updated reservation status.
+Reservation Status
+* Pending Approval
+* Approved
+* Rejected
+* Cancelled
+* Completed
+Cancellation
+* Users can cancel their reservations before the reservation start time.
+* The resource becomes available for the cancelled time slot.
+* Administrators can cancel reservations when necessary.
+Administrator Controls
+* Approve or reject reservation requests
+* Provide a rejection reason
+* View all reservations for managed resources
+* Mark reservations as completed
+* Cancel approved reservations
+* Schedule resource maintenance
+Concurrency Requirements
+* The system must prevent two users from reserving the same resource for overlapping time periods.
+* Simultaneous reservation requests must be handled correctly.
+* Proper database locking, transactions, or other atomic operations must be implemented.
+* The system must prevent reservations during scheduled maintenance.
+* A resource must not be approved for overlapping reservations.
+6. Resource Search & Filter System (Strategy Pattern)
+Users must be able to search and filter resources using interchangeable search strategies.
+Required Search Strategies
+* Resource Name
+* Resource Type
+* Faculty / Department
+* Location
+* Availability
+* Date and Time
+* Capacity
+* Equipment Specifications
+The system must allow users to combine multiple search criteria.
+Students must only see resources they are authorized to access.
+7. Admin Panel
+System Administrator Capabilities
+* View all users
+* Block and unblock accounts
+* View, edit, or delete any resource
+* View all reservations
+* Manage faculties and departments
+* Manage resource categories
+* Configure system-wide settings
+Laboratory Administrator Capabilities
+* View resources assigned to their laboratory or department
+* Approve and reject reservations
+* Manage resource availability
+* Schedule maintenance
+* View reservation statistics
+8. Additional Requirements
+Database Design
+Students must design and implement a relational database containing the necessary tables, relationships, constraints, and indexes.
+The database must support:
+* User management
+* Resource management
+* Reservations
+* Resource maintenance schedules
+* Reservation approval history
+Input Validation and Security
+* Validate all user inputs.
+* Use prepared statements to prevent SQL injection.
+* Store passwords securely using an appropriate password-hashing mechanism.
+* Enforce role-based access control.
+* Prevent unauthorized reservation modifications.
+* Validate uploaded images and enforce the 5MB limit.
+Testing
+Students must demonstrate:
+* Successful user registration and login
+* Correct role-based access
+* Resource creation using the Factory Method pattern
+* Resource search using the Strategy pattern
+* Successful reservation and cancellation
+* Prevention of overlapping reservations
+* Correct handling of simultaneous reservation requests
+* Database transaction integrity

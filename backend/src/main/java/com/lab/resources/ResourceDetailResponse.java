@@ -13,6 +13,7 @@ public record ResourceDetailResponse(
         ResourceStatus status,
         LocalTime openTime,
         LocalTime closeTime,
+        String imageUrl,
         TypeDetails typeDetails) {
 
     public sealed interface TypeDetails permits

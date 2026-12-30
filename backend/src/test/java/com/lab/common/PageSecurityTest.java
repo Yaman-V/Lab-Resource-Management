@@ -1,6 +1,7 @@
 package com.lab.common;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -42,6 +43,18 @@ class PageSecurityTest {
     @Test
     void keepsAnswering401ToLoggedOutApiCalls() throws Exception {
         mvc.perform(get("/api/profile")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser
+    void logsOutBrowserFormAndRedirectsToLogin() throws Exception {
+        mvc.perform(post("/logout")).andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    @WithMockUser
+    void preservesSuccessfulApiLogoutResponse() throws Exception {
+        mvc.perform(post("/api/auth/logout")).andExpect(status().isOk());
     }
 
     @Test
