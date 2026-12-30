@@ -56,6 +56,16 @@ public class ResourceManagementController {
         return resourceForm(authentication, ResourceForm.from(resource), id, null, model);
     }
 
+    @GetMapping("/{id}/history")
+    public String reservationHistory(Authentication authentication, @PathVariable Long id, Model model) {
+        model.addAttribute("resourceName", resourceManagementService.getResource(authentication, id).name());
+        model.addAttribute("history", resourceManagementService.reservationHistory(authentication, id).stream()
+                .map(ResourcePageView::history)
+                .toList());
+        model.addAttribute("noJavaScript", true);
+        return "resources/history";
+    }
+
     @GetMapping("/{id}/image")
     public ResponseEntity<byte[]> getResourceImage(Authentication authentication, @PathVariable Long id) {
         String imagePath = resourceManagementService.getImagePath(authentication, id);

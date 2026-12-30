@@ -73,6 +73,22 @@ final class ResourcePageView {
         return view;
     }
 
+    static Map<String, Object> history(ResourceReservationHistoryResponse item) {
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("userName", item.userName());
+        view.put("startTime", dateTime(item.startTime()));
+        view.put("endTime", dateTime(item.endTime()));
+        view.put("purpose", item.purpose());
+        view.put("statusLabel", label(item.status()));
+        view.put("rejectionReason", item.rejectionReason());
+        view.put("decidedAt", dateTime(item.decidedAt()));
+        return view;
+    }
+
+    private static String dateTime(java.time.LocalDateTime value) {
+        return value == null ? "" : value.toString().substring(0, 16).replace('T', ' ');
+    }
+
     private static String time(java.time.LocalTime value) {
         return value == null ? "" : value.toString().substring(0, 5);
     }
