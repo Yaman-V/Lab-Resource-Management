@@ -12,5 +12,6 @@ public record ResourceSummaryResponse(
         Integer capacity,
         ResourceStatus status,
         LocalTime openTime,
-        LocalTime closeTime) {
+        LocalTime closeTime,
+        String imageUrl) {
 }

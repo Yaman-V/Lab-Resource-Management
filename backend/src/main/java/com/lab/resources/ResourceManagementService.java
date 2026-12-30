@@ -47,13 +47,26 @@ public class ResourceManagementService {
         return ResourceResponseMapper.toDetail(resource, effectiveStatus(resource));
     }
 
+    @Transactional(readOnly = true)
+    public String getImagePath(Authentication authentication, Long id) {
+        ManagerContext actor = loadActor(authentication);
+        return findManagedResource(actor, id).getImagePath();
+    }
+
     @Transactional
     public ResourceDetailResponse createResource(Authentication authentication, ResourceWriteRequest request) {
+        return createResource(authentication, request, null);
+    }
+
+    @Transactional
+    public ResourceDetailResponse createResource(
+            Authentication authentication, ResourceWriteRequest request, String imagePath) {
         ManagerContext actor = loadActor(authentication);
         Long departmentId = resolveDepartment(actor, request.departmentId());
 
         Resource resource = ResourceFactory.forType(request.type()).createResource();
         resource.setDepartmentId(departmentId);
+        resource.setImagePath(imagePath);
 
         applyRequest(resource, request);
         return toDetail(resourceRepository.save(resource));
@@ -62,6 +75,12 @@ public class ResourceManagementService {
     @Transactional
     public ResourceDetailResponse updateResource(
             Authentication authentication, Long id, ResourceWriteRequest request) {
+        return updateResource(authentication, id, request, null, false);
+    }
+
+    @Transactional
+    public ResourceDetailResponse updateResource(
+            Authentication authentication, Long id, ResourceWriteRequest request, String imagePath, boolean removeImage) {
         ManagerContext actor = loadActor(authentication);
         Resource resource = findManagedResource(actor, id);
         // we did not allow changing the type of resource or department after creation, because it will add complexity to the system.
@@ -72,6 +91,11 @@ public class ResourceManagementService {
             throw new ResourceRequestException("Resource department cannot be changed");
         }
         applyRequest(resource, request);
+        if (removeImage) {
+            resource.setImagePath(null);
+        } else if (imagePath != null) {
+            resource.setImagePath(imagePath);
+        }
         return toDetail(resourceRepository.save(resource));
     }
 

@@ -8,6 +8,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -24,9 +25,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @PreAuthorize("hasAnyRole('LAB_ADMIN', 'SYSTEM_ADMIN')")
 public class ResourceManagementController {
     private final ResourceManagementService resourceManagementService;
+    private final ResourceImageStorage imageStorage;
 
-    public ResourceManagementController(ResourceManagementService resourceManagementService) {
+    public ResourceManagementController(
+            ResourceManagementService resourceManagementService, ResourceImageStorage imageStorage) {
         this.resourceManagementService = resourceManagementService;
+        this.imageStorage = imageStorage;
     }
 
     @GetMapping
@@ -56,18 +60,27 @@ public class ResourceManagementController {
             Authentication authentication,
             @Valid @ModelAttribute("resourceForm") ResourceForm form,
             BindingResult bindingResult,
+            @RequestParam(name = "image", required = false) MultipartFile image,
             Model model,
             RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
             addValidationErrors(model, bindingResult);
             return resourceForm(authentication, form, null, null, model);
         }
+        String imagePath = null;
+        boolean resourceCreated = false;
         try {
-            resourceManagementService.createResource(authentication, form.toRequest());
+            imagePath = imageStorage.store(image);
+            resourceManagementService.createResource(authentication, form.toRequest(), imagePath);
+            resourceCreated = true;
             redirectAttributes.addFlashAttribute("notice", "Resource created.");
             return "redirect:/lab/resources";
         } catch (ResourceRequestException | ResourceConflictException ex) {
             return resourceForm(authentication, form, null, ex.getMessage(), model);
+        } finally {
+            if (!resourceCreated) {
+                imageStorage.delete(imagePath);
+            }
         }
     }
 
@@ -77,18 +90,36 @@ public class ResourceManagementController {
             @PathVariable Long id,
             @Valid @ModelAttribute("resourceForm") ResourceForm form,
             BindingResult bindingResult,
+            @RequestParam(name = "image", required = false) MultipartFile image,
+            @RequestParam(defaultValue = "false") boolean removeImage,
             Model model,
             RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
             addValidationErrors(model, bindingResult);
             return resourceForm(authentication, form, id, null, model);
         }
+        if (removeImage && image != null && !image.isEmpty()) {
+            return resourceForm(authentication, form, id, "Choose a new image or remove the current image, not both.", model);
+        }
+        String oldImagePath = resourceManagementService.getImagePath(authentication, id);
+        String newImagePath = null;
+        boolean imageChangeSaved = false;
         try {
-            resourceManagementService.updateResource(authentication, id, form.toRequest());
+            newImagePath = imageStorage.store(image);
+            resourceManagementService.updateResource(
+                    authentication, id, form.toRequest(), newImagePath, removeImage);
+            imageChangeSaved = true;
             redirectAttributes.addFlashAttribute("notice", "Resource updated.");
             return "redirect:/lab/resources";
         } catch (ResourceRequestException | ResourceConflictException ex) {
             return resourceForm(authentication, form, id, ex.getMessage(), model);
+        } finally {
+            if (!imageChangeSaved) {
+                imageStorage.delete(newImagePath);
+            }
+            if (imageChangeSaved && (newImagePath != null || removeImage)) {
+                imageStorage.delete(oldImagePath);
+            }
         }
     }
 
@@ -200,6 +231,9 @@ public class ResourceManagementController {
                 ? "Choose a valid resource type"
                 : ResourcePageView.label(form.getType().name()));
         model.addAttribute("resourceTypeKey", form.getType() == null ? "" : form.getType().name());
+        model.addAttribute("resourceImageUrl", editingId == null
+                ? null
+                : resourceManagementService.getResource(authentication, editingId).imageUrl());
         model.addAttribute("formAction", editingId == null
                 ? "/lab/resources/create"
                 : "/lab/resources/" + editingId + "/update");

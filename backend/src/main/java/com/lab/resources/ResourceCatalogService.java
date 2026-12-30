@@ -37,6 +37,17 @@ public class ResourceCatalogService {
         return ResourceResponseMapper.toDetail(resource, effectiveStatus(resource));
     }
 
+    @Transactional(readOnly = true)
+    public String getImagePath(Long id) {
+        Resource resource = resourceRepository
+                .findByIdAndDeletedFalseAndStatusNot(id, ResourceStatus.INACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException(id));
+        if (resource.getImagePath() == null) {
+            throw new ResourceNotFoundException(id);
+        }
+        return resource.getImagePath();
+    }
+
     private Set<Long> activeResourceIds(List<Resource> resources) {
         List<Long> resourceIds = resources.stream().map(Resource::getId).toList();
         if (resourceIds.isEmpty()) {

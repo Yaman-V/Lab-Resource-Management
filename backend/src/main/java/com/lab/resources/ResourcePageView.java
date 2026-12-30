@@ -22,6 +22,7 @@ final class ResourcePageView {
         view.put("statusLabel", label(resource.status().name()));
         view.put("openTime", time(resource.openTime()));
         view.put("closeTime", time(resource.closeTime()));
+        view.put("imageUrl", resource.imageUrl());
         return view;
     }
 
@@ -36,7 +37,8 @@ final class ResourcePageView {
                 resource.capacity(),
                 resource.status(),
                 resource.openTime(),
-                resource.closeTime())));
+                resource.closeTime(),
+                resource.imageUrl())));
         Map<String, Object> typeDetails = new LinkedHashMap<>();
         if (resource.typeDetails() instanceof ResourceDetailResponse.LaboratoryDetails details) {
             typeDetails.put("Lab number", details.labNumber());
