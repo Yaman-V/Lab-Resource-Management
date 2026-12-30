@@ -13,9 +13,9 @@
 <header class="topbar">
     <a class="brand" href="/">Lab Reservations</a>
     <nav>
-        <a href="/resources">Resources</a>
         <c:if test="${not empty pageContext.request.remoteUser}">
             <a href="/">Home</a>
+            <a href="/resources">Resources</a>
             <a href="/search">Search</a>
                         <a href="/search">Search</a>
             <c:if test="${pageContext.request.isUserInRole('STUDENT') or pageContext.request.isUserInRole('FACULTY')}">
