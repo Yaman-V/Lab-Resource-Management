@@ -19,6 +19,10 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class ResourceCatalogServiceTest {
+    private final org.springframework.security.core.Authentication faculty =
+            new org.springframework.security.authentication.TestingAuthenticationToken(
+                    "faculty@example.edu", "test", "ROLE_FACULTY");
+
     @Mock
     private ResourceRepository resourceRepository;
 
@@ -39,7 +43,7 @@ class ResourceCatalogServiceTest {
         when(resourceRepository.findByDeletedFalseAndStatusNotOrderByNameAsc(ResourceStatus.INACTIVE))
                 .thenReturn(List.of(unavailable, underMaintenance));
 
-        List<ResourceSummaryResponse> result = resourceCatalogService.listResources();
+        List<ResourceSummaryResponse> result = resourceCatalogService.listResources(faculty);
 
         assertEquals(2, result.size());
         assertEquals(ResourceStatus.UNAVAILABLE, result.get(0).status());
@@ -120,7 +124,7 @@ class ResourceCatalogServiceTest {
         when(resourceRepository.findByIdAndDeletedFalseAndStatusNot(42L, ResourceStatus.INACTIVE))
                 .thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> resourceCatalogService.getResource(42L));
+        assertThrows(ResourceNotFoundException.class, () -> resourceCatalogService.getResource(faculty, 42L));
     }
 
     @Test
@@ -137,7 +141,7 @@ class ResourceCatalogServiceTest {
                         any(LocalDateTime.class)))
                 .thenReturn(true);
 
-        ResourceDetailResponse result = resourceCatalogService.getResource(1L);
+        ResourceDetailResponse result = resourceCatalogService.getResource(faculty, 1L);
 
         assertEquals(ResourceStatus.UNDER_MAINTENANCE, result.status());
         assertEquals(ResourceStatus.UNAVAILABLE, resource.getStatus());
@@ -155,7 +159,7 @@ class ResourceCatalogServiceTest {
                 any(LocalDateTime.class)))
                 .thenReturn(List.of(1L));
 
-        List<ResourceSummaryResponse> result = resourceCatalogService.listResources();
+        List<ResourceSummaryResponse> result = resourceCatalogService.listResources(faculty);
 
         assertEquals(ResourceStatus.UNDER_MAINTENANCE, result.get(0).status());
         assertEquals(ResourceStatus.AVAILABLE, resource.getStatus());
@@ -164,6 +168,6 @@ class ResourceCatalogServiceTest {
     private ResourceDetailResponse getDetail(Resource resource) {
         when(resourceRepository.findByIdAndDeletedFalseAndStatusNot(1L, ResourceStatus.INACTIVE))
                 .thenReturn(Optional.of(resource));
-        return resourceCatalogService.getResource(1L);
+        return resourceCatalogService.getResource(faculty, 1L);
     }
 }
