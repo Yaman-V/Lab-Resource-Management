@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 @Controller
@@ -53,6 +54,19 @@ public class ResourceManagementController {
     public String editResource(Authentication authentication, @PathVariable Long id, Model model) {
         ResourceDetailResponse resource = resourceManagementService.getResource(authentication, id);
         return resourceForm(authentication, ResourceForm.from(resource), id, null, model);
+    }
+
+    @GetMapping("/{id}/image")
+    public ResponseEntity<byte[]> getResourceImage(Authentication authentication, @PathVariable Long id) {
+        String imagePath = resourceManagementService.getImagePath(authentication, id);
+        if (imagePath == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return imageStorage.load(imagePath)
+                .map(image -> ResponseEntity.ok()
+                        .contentType(image.mediaType())
+                        .body(image.content()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping("/create")
@@ -231,9 +245,10 @@ public class ResourceManagementController {
                 ? "Choose a valid resource type"
                 : ResourcePageView.label(form.getType().name()));
         model.addAttribute("resourceTypeKey", form.getType() == null ? "" : form.getType().name());
-        model.addAttribute("resourceImageUrl", editingId == null
-                ? null
-                : resourceManagementService.getResource(authentication, editingId).imageUrl());
+        model.addAttribute("resourceImageUrl",
+                editingId == null || resourceManagementService.getImagePath(authentication, editingId) == null
+                        ? null
+                        : "/lab/resources/" + editingId + "/image");
         model.addAttribute("formAction", editingId == null
                 ? "/lab/resources/create"
                 : "/lab/resources/" + editingId + "/update");
