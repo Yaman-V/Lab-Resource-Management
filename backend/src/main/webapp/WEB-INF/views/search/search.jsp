@@ -15,6 +15,14 @@
                 <option value="MEETING_ROOM" ${param.type == 'MEETING_ROOM' ? 'selected' : ''}>Meeting room</option>
             </select>
         </label>
+        <label>Faculty
+            <select name="facultyId">
+                <option value="">Any faculty</option>
+                <c:forEach var="faculty" items="${faculties}">
+                    <option value="${faculty.id}" ${faculty.id.toString() == param.facultyId ? 'selected' : ''}><c:out value="${faculty.name}"/></option>
+                </c:forEach>
+            </select>
+        </label>
         <label>Department
             <select name="departmentId">
                 <option value="">Any department</option>
@@ -30,6 +38,10 @@
         <label>Location <input name="location" maxlength="200" value="<c:out value='${param.location}'/>"></label>
         <label>Minimum capacity <input name="minCapacity" type="number" min="1" value="<c:out value='${param.minCapacity}'/>"></label>
         <label>Specifications <input name="specs" maxlength="200" placeholder="e.g. ubuntu, projector" value="<c:out value='${param.specs}'/>"></label>
+        <label>Free on <input name="date" type="date" value="<c:out value='${param.date}'/>"></label>
+        <label>From <input name="from" type="time" value="<c:out value='${param.from}'/>"></label>
+        <label>To <input name="to" type="time" value="<c:out value='${param.to}'/>"></label>
+        <label class="checkbox"><input name="availableNow" type="checkbox" value="true" ${param.availableNow == 'true' ? 'checked' : ''}> Available now</label>
         <button type="submit">Search</button>
     </form>
     <c:if test="${not empty error}"><p class="error" role="alert"><c:out value="${error}"/></p></c:if>
@@ -49,7 +61,7 @@
             <tbody>
             <c:forEach var="resource" items="${results}">
                 <tr>
-                    <td><c:out value="${resource.name}"/></td>
+                    <td><a href="/resources/${resource.id}"><c:out value="${resource.name}"/></a></td>
                     <td>${resource.type}</td>
                     <td><c:out value="${resource.department}"/></td>
                     <td><c:out value="${resource.location}"/></td>
