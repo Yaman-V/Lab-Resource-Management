@@ -23,6 +23,7 @@
                             <c:out value="${resource.statusLabel}"/></p>
                         <div class="resource-actions">
                             <a href="/lab/resources/${resource.id}/edit">Edit</a>
+                            <a href="/lab/resources/${resource.id}/history">History</a>
                             <form method="post" action="/lab/resources/${resource.id}/delete">
                                 <button type="submit" class="danger">Delete</button>
                             </form>

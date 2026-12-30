@@ -73,7 +73,8 @@ Start the PostgreSQL Windows service, then run `LabReservationApplication` in In
 3. Use the forms to edit, soft-delete, activate/deactivate, or mark a resource unavailable/available. Status changes cannot override `UNDER_MAINTENANCE`.
 4. The lab admin can manage only their department. A system admin can manage resources across departments and must provide a department ID when creating one.
 5. Open **Manage maintenance** for a resource to list, schedule, or delete maintenance windows. A window overlapping an approved reservation is rejected; while a window is active, the resource displays `UNDER_MAINTENANCE` and returns to its saved status when the window ends.
-6. Resource pages submit to Spring MVC controllers, which call the resource services and render JSP. The resource JSON endpoints were removed with the React resource UI; search remains available through `/api/search/resources`.
+6. Click **History** on a managed resource to see all its reservations, newest first.
+7. Resource pages submit to Spring MVC controllers, which call the resource services and render JSP. The resource JSON endpoints were removed with the React resource UI; search remains available through `/api/search/resources`.
 
 ## Register an account
 
