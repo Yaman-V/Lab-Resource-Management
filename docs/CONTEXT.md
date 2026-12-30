@@ -49,7 +49,7 @@ Early merges that unblock others: PM merges the `Resource` entity + repository f
 - **Migrations:** only through Flyway. Version blocks to avoid clashes: Identity `V1xx`, Resources `V2xx`, Reservations `V3xx`, Search `V4xx` (e.g. `V210__add_resource_index.sql`). Never edit a merged migration.
 - **Passwords:** BCrypt via the `PasswordEncoder` bean. Never log passwords.
 - **Time:** `LocalDateTime`, no time zones. Intervals are `[start, end)`: 10:00-11:00 and 11:00-12:00 do not overlap.
-- **Maintenance status:** `resources.status` retains the resource's normal status. The public catalog and search show `UNDER_MAINTENANCE` only while the current time falls inside a maintenance window, then show the saved status again. Maintenance windows cannot overlap an `APPROVED` reservation; the reservation availability check must also reject bookings overlapping any maintenance window.
+- **Maintenance status:** `resources.status` retains the resource's normal status. The resource catalog and search show `UNDER_MAINTENANCE` only while the current time falls inside a maintenance window, then show the saved status again. Maintenance windows cannot overlap an `APPROVED` reservation; the reservation availability check must also reject bookings overlapping any maintenance window.
 - **Deletes:** soft delete (`deleted = true`), history stays.
 - **Naming:** Java classes `PascalCase`, tables/columns `snake_case`, endpoints plural nouns, JSP pages and their scripts lowercase (`mine.jsp` + `js/reservations/mine.js`).
 - **Git:** `main` always builds. Branch `<slice>/<short-name>`, small PRs, one reviewer from another slice, squash merge. Commit messages: `slice: what`.
@@ -63,7 +63,7 @@ Early merges that unblock others: PM merges the `Resource` entity + repository f
 
 ## Assumptions until the instructor answers (change = one policy class or migration, tell the PM)
 - A4: only APPROVED reservations are blocked from overlapping (DB constraint). Pending may overlap; approving a conflicting one returns 409.
-- A5: students are authorized only for the resources of their own department; other roles see all departments. Search enforces this; the public catalog and booking do not yet. All non-deleted resources except `INACTIVE` are visible in the public catalog. `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
+- A5: students are authorized only for the resources of their own department; other roles see all departments. Search and the resource catalog enforce this; booking does not yet. The catalog requires login and hides deleted and `INACTIVE` resources. `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
 - A6: self-registration creates STUDENT or FACULTY only; LAB_ADMIN/SYSTEM_ADMIN are set by a system admin.
 - A7: "Laboratory" is a resource type; a LAB_ADMIN manages the resources of their own department.
 - B defaults: 30-minute slots, same-day bookings only, inside operating hours, no past times, max length from `settings.max_booking_hours`, exclusive booking, faculty uses the same approval flow, auto-complete after end time + admin can mark completed, maintenance cannot be scheduled over approved reservations, images on disk (JPG/PNG).
