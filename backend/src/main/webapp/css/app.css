@@ -49,6 +49,7 @@ button:disabled { opacity: .5; cursor: default; }
 .resource-item h3 { margin-top: 0; }
 .resource-actions, .type-links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .resource-actions form { display: inline; }
+.resource-image { display: block; max-width: 100%; max-height: 20rem; margin: 12px 0; object-fit: contain; }
 .button-link { display: inline-block; padding: 8px 16px; color: #fff; background: #1d4ed8; border-radius: 4px; text-decoration: none; }
 .hint { color: #52606d; font-size: .9rem; }
 .error { color: #b91c1c; white-space: pre-line; }

@@ -24,7 +24,7 @@
     </section>
 </c:if>
 
-<form class="card wide" method="post" action="<c:out value='${formAction}'/>">
+<form class="card wide" method="post" enctype="multipart/form-data" action="<c:out value='${formAction}'/>">
     <c:choose>
         <c:when test="${not empty editingId}">
             <p>Type: <c:out value="${resourceTypeLabel}"/> (cannot be changed)</p>
@@ -62,6 +62,14 @@
     </label>
     <label>Closes
         <input name="closeTime" type="time" value="<c:out value='${resourceForm.closeTime}'/>" required>
+    </label>
+    <c:if test="${not empty resourceImageUrl}">
+        <p>Current image</p>
+        <img class="resource-image" src="<c:out value='${resourceImageUrl}'/>" alt="Current resource image">
+        <label class="checkbox"><input type="checkbox" name="removeImage" value="true"> Remove current image</label>
+    </c:if>
+    <label>Resource image (JPG or PNG, up to 5 MB)
+        <input name="image" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png">
     </label>
 
     <fieldset>

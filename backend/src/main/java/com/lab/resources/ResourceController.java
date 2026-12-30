@@ -2,6 +2,7 @@ package com.lab.resources;
 
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,9 +14,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @Controller
 public class ResourceController {
     private final ResourceCatalogService resourceCatalogService;
+    private final ResourceImageStorage imageStorage;
 
-    public ResourceController(ResourceCatalogService resourceCatalogService) {
+    public ResourceController(ResourceCatalogService resourceCatalogService, ResourceImageStorage imageStorage) {
         this.resourceCatalogService = resourceCatalogService;
+        this.imageStorage = imageStorage;
     }
 
     @GetMapping("/resources")
@@ -33,6 +36,16 @@ public class ResourceController {
         model.addAttribute("resource", ResourcePageView.detail(resourceCatalogService.getResource(id)));
         model.addAttribute("noJavaScript", true);
         return "resources/detail";
+    }
+
+    @GetMapping("/resources/{id}/image")
+    public ResponseEntity<byte[]> getResourceImage(@PathVariable Long id) {
+        String imagePath = resourceCatalogService.getImagePath(id);
+        return imageStorage.load(imagePath)
+                .map(image -> ResponseEntity.ok()
+                        .contentType(image.mediaType())
+                        .body(image.content()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

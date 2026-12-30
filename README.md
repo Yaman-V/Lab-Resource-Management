@@ -64,12 +64,12 @@ Start the PostgreSQL Windows service, then run `LabReservationApplication` in In
 
 1. Start the backend as described above.
 2. Open `/resources` in the browser; the server renders the catalog without signing in or running browser JavaScript.
-3. Open a resource to view its details, type-specific fields, and status. Soft-deleted and `INACTIVE` resources are hidden; `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
+3. Open a resource to view its details, type-specific fields, status, and image when one is set. Soft-deleted and `INACTIVE` resources are hidden; `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
 
 ## Manage resources
 
 1. Sign in as `labadmin@univ.edu` (password: `Password123!`) and open **Manage resources** from the top bar.
-2. Use **Create resource**, choose its type, and submit the standard form. Edit forms keep the original resource type fixed.
+2. Use **Create resource**, choose its type, optionally choose a JPG or PNG image up to 5 MB, and submit the form. Edit forms keep the original resource type fixed; leaving the image field empty keeps its current image, choosing a new one replaces it, and **Remove current image** clears it.
 3. Use the forms to edit, soft-delete, activate/deactivate, or mark a resource unavailable/available. Status changes cannot override `UNDER_MAINTENANCE`.
 4. The lab admin can manage only their department. A system admin can manage resources across departments and must provide a department ID when creating one.
 5. Open **Manage maintenance** for a resource to list, schedule, or delete maintenance windows. A window overlapping an approved reservation is rejected; while a window is active, the resource displays `UNDER_MAINTENANCE` and returns to its saved status when the window ends.

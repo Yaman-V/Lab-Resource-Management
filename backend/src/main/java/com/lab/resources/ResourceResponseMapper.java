@@ -19,7 +19,8 @@ final class ResourceResponseMapper {
                 resource.getCapacity(),
                 status,
                 resource.getOpenTime(),
-                resource.getCloseTime());
+                resource.getCloseTime(),
+                imageUrl(resource));
     }
 
     static ResourceDetailResponse toDetail(Resource resource) {
@@ -64,6 +65,11 @@ final class ResourceResponseMapper {
                 status,
                 resource.getOpenTime(),
                 resource.getCloseTime(),
+                imageUrl(resource),
                 typeDetails);
+    }
+
+    private static String imageUrl(Resource resource) {
+        return resource.getImagePath() == null ? null : "/resources/" + resource.getId() + "/image";
     }
 }
