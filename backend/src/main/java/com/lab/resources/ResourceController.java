@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -22,8 +23,8 @@ public class ResourceController {
     }
 
     @GetMapping("/resources")
-    public String listResources(Model model) {
-        List<Map<String, Object>> resources = resourceCatalogService.listResources().stream()
+    public String listResources(Authentication authentication, Model model) {
+        List<Map<String, Object>> resources = resourceCatalogService.listResources(authentication).stream()
                 .map(ResourcePageView::summary)
                 .toList();
         model.addAttribute("resources", resources);
@@ -32,15 +33,15 @@ public class ResourceController {
     }
 
     @GetMapping("/resources/{id}")
-    public String getResource(@PathVariable Long id, Model model) {
-        model.addAttribute("resource", ResourcePageView.detail(resourceCatalogService.getResource(id)));
+    public String getResource(Authentication authentication, @PathVariable Long id, Model model) {
+        model.addAttribute("resource", ResourcePageView.detail(resourceCatalogService.getResource(authentication, id)));
         model.addAttribute("noJavaScript", true);
         return "resources/detail";
     }
 
     @GetMapping("/resources/{id}/image")
-    public ResponseEntity<byte[]> getResourceImage(@PathVariable Long id) {
-        String imagePath = resourceCatalogService.getImagePath(id);
+    public ResponseEntity<byte[]> getResourceImage(Authentication authentication, @PathVariable Long id) {
+        String imagePath = resourceCatalogService.getImagePath(authentication, id);
         return imageStorage.load(imagePath)
                 .map(image -> ResponseEntity.ok()
                         .contentType(image.mediaType())

@@ -29,7 +29,7 @@ public class SecurityConfig {
                         // the URL was already checked; this lets the server render the JSP or error page behind it
                         .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
-                        .requestMatchers("/login", "/register", "/resources", "/resources/**", "/css/**", "/js/**").permitAll()
+                        .requestMatchers("/login", "/register", "/css/**", "/js/**").permitAll()
                         .requestMatchers("/api/admin/**", "/admin/**").hasRole("SYSTEM_ADMIN")
                         .requestMatchers("/api/lab/**", "/lab/**").hasAnyRole("LAB_ADMIN", "SYSTEM_ADMIN")
                         .anyRequest().authenticated())
