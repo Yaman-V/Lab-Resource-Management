@@ -1,5 +1,7 @@
 package com.lab.identity;
 
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
@@ -31,7 +33,8 @@ class RegistrationPageController {
     }
 
     @PostMapping("/register")
-    String register(@ModelAttribute("form") RegistrationForm form, BindingResult formErrors, Model model) {
+    String register(@ModelAttribute("form") RegistrationForm form, BindingResult formErrors, Model model,
+                    HttpServletRequest httpRequest) {
         List<FacultyResponse> faculties = facultyManagementService.listFaculties();
         Long facultyId = facultyOf(form.getDepartmentId(), faculties);
         if (facultyId == null && !formErrors.hasErrors()) {
@@ -56,7 +59,12 @@ class RegistrationPageController {
             model.addAttribute("error", "This email or university ID is already registered");
             return showForm(model, faculties);
         }
-        return "redirect:/login?registered=true";
+        try {
+            PageLogin.login(httpRequest, request.email(), request.password());
+        } catch (ServletException ex) { // the account exists, so the visitor can still log in by hand
+            return "redirect:/login?registered=true";
+        }
+        return "redirect:/";
     }
 
     private static String showForm(Model model, List<FacultyResponse> faculties) {
