@@ -4,6 +4,7 @@
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <section class="card wide">
     <h1>Users</h1>
+    <p class="hint">Blocking or deleting a user also cancels their pending and approved reservations that have not ended. Unblocking does not restore them.</p>
     <c:if test="${not empty error}"><p class="error" role="alert"><c:out value="${error}"/></p></c:if>
     <table>
         <thead>
