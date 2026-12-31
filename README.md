@@ -79,7 +79,7 @@ Start the PostgreSQL Windows service, then run `LabReservationApplication` in In
 ## Register an account
 
 1. Open `http://localhost:8080/register` (or **Register** on the login page). Fill in the form; departments are listed under their faculty, so choosing one sets both.
-2. Submit: you land on the login page with "Your account was created". Registering the same email again shows "This email is already registered"; a password under 8 characters is refused.
+2. Submit: the account is created, you are logged in automatically and the home page opens with your email in the top bar. Registering the same email again shows "This email is already registered"; a password under 8 characters is refused.
 
 The same through the API:
 
@@ -89,7 +89,7 @@ The same through the API:
    curl -i -H "Content-Type: application/json" http://localhost:8080/api/auth/register -d '{"fullName":"Lina Haddad","email":"lina@univ.edu","password":"Secret123!","universityId":"S1001","facultyId":1,"departmentId":1,"role":"STUDENT"}'
    ```
    Expect `201` with the new account. Sending it again returns `409` (`EMAIL_TAKEN`; the email is case-insensitive), a used university ID returns `409` (`UNIVERSITY_ID_TAKEN`), a department outside the chosen faculty returns `400` (`INVALID_DEPARTMENT`), and `LAB_ADMIN`/`SYSTEM_ADMIN` returns `400`.
-3. Log in with the new email and password; the email may be typed in any case.
+3. The API does not log you in: log in with the new email and password; the email may be typed in any case.
 
 ## View and update your profile
 
@@ -114,6 +114,7 @@ The same through the API:
 2. Click **Block** next to a user: their status turns Blocked and their next page load sends them to the login page. **Unblock** reverses it.
 3. Pick another role in the user's **Role** list and click **Save**; the user has to log in again.
 4. Click **Delete**, then **Confirm**: the user disappears from the list (soft delete) and their session ends. Your own row says "Your account" and has no buttons because you cannot change your own account.
+5. Blocking or deleting a user also cancels their pending and approved reservations that have not ended, so the time is free again. Log in as `student1@univ.edu` and book a resource, then block them as the admin: **Lab reservations** shows the booking as cancelled, and its history keeps who cancelled it and why. Finished reservations stay as they were, and **Unblock** does not bring cancelled ones back.
 
 The same through the API:
 
@@ -151,10 +152,10 @@ The same through the API:
 ## Search resources
 
 1. Log in as `faculty@univ.edu` and click **Search** in the top bar. All visible resources are listed.
-2. Fill in any filters (name, type, faculty, department, location, minimum capacity, specifications such as `ubuntu`) and click **Search**; only resources matching all of them remain. An invalid filter typed into the address bar shows an error. The filters stay in the address bar, so refresh and Back keep the search.
+2. Fill in any filters (name, type, faculty, department, location, minimum capacity, specifications such as `ubuntu`) and click **Search**; only resources matching all of them remain. An invalid filter typed into the address bar shows an error. The filters stay in the address bar, so refresh and Back keep the search; **Reset** clears them all and lists everything again.
 3. To find what is free at a certain time, fill in **Free on**, **From** and **To** together. The seed data is dated from the day the database was created: on the day after that, 10:00-11:00 leaves out SE Lab 1 (approved reservation) and 13:00-14:00 leaves out the oscilloscope (maintenance). A missing field, an end before the start, or a past time shows an error.
 4. Tick **Available now** for resources that are free at this moment; outside operating hours the list is empty.
-5. Students only see the resources they are authorized for, which we take to be those of their own department (assumption A5). Search without filters as `student1`: only the three Software Engineering resources appear. As `student2`: only the oscilloscope.
+5. Students only see the resources they are authorized for, which we take to be those of their own department (assumption A5). The project document requires this ("Students must only see resources they are authorized to access"), and the catalog and booking follow the same rule. Search without filters as `student1`: only the three Software Engineering resources appear. As `student2`: only the oscilloscope.
 6. Click a resource's name to open its details.
 
 The same through the API:

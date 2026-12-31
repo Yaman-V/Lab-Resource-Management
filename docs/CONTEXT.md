@@ -34,7 +34,7 @@ public interface AvailabilityService {
     boolean isAvailable(Long resourceId, LocalDateTime start, LocalDateTime end);
 }
 ```
-K merges this signature early (even with a simple body). Search calls it for the Availability and Date/Time strategies. Everything else is shared through tables, except that the search page lists departments through Identity's `FacultyManagementService` and its page beans.
+K merges this signature early (even with a simple body). Search calls it for the Availability and Date/Time strategies. Everything else is shared through tables, except that the search page lists departments through Identity's `FacultyManagementService` and its page beans, and Identity calls `ReservationCancelService.cancelActiveOf(userId, adminId, note)` when a user is blocked or deleted, so Reservations still writes its own tables.
 Early merges that unblock others: PM merges the `Resource` entity + repository first; K merges `Reservation` entity + `AvailabilityService` first.
 
 ## Conventions
@@ -63,7 +63,7 @@ Early merges that unblock others: PM merges the `Resource` entity + repository f
 
 ## Assumptions until the instructor answers (change = one policy class or migration, tell the PM)
 - A4: only APPROVED reservations are blocked from overlapping (DB constraint). Pending may overlap; approving a conflicting one returns 409.
-- A5: students are authorized only for the resources of their own department; other roles see all departments. Search and the resource catalog enforce this; booking does not yet. The catalog requires login and hides deleted and `INACTIVE` resources. `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
+- A5: students are authorized only for the resources of their own department; other roles see all departments. The project document requires it ("Students must only see resources they are authorized to access"). Search, the resource catalog and booking all enforce it, so a student never finds a resource they cannot book. The catalog requires login and hides deleted and `INACTIVE` resources. `UNAVAILABLE` and `UNDER_MAINTENANCE` resources remain visible with their status.
 - A6: self-registration creates STUDENT or FACULTY only; LAB_ADMIN/SYSTEM_ADMIN are set by a system admin.
 - A7: "Laboratory" is a resource type; a LAB_ADMIN manages the resources of their own department.
 - B defaults: 30-minute slots, same-day bookings only, inside operating hours, no past times, max length from `settings.max_booking_hours`, exclusive booking, faculty uses the same approval flow, auto-complete after end time + admin can mark completed, maintenance cannot be scheduled over approved reservations, images on disk (JPG/PNG).
