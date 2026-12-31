@@ -1,11 +1,13 @@
 package com.lab.identity;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
@@ -14,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lab.config.SecurityConfig;
+import jakarta.servlet.http.HttpSession;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -22,6 +25,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -68,7 +72,11 @@ class RegistrationPageControllerTest {
     @WithMockUser("someone.else@univ.edu")
     void replacesTheAccountThatIsLoggedIn() throws Exception {
         storeNewAccount();
-        register("Secret123!", "STUDENT", "5").andExpect(redirectedUrl("/"));
+        HttpSession newSession = register("Secret123!", "STUDENT", "5").andExpect(redirectedUrl("/"))
+                .andReturn().getRequest().getSession(false);
+
+        SecurityContext login = (SecurityContext) newSession.getAttribute(SPRING_SECURITY_CONTEXT_KEY);
+        assertEquals("new@univ.edu", login.getAuthentication().getName());
     }
 
     @Test
