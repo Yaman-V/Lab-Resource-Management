@@ -1,5 +1,6 @@
 package com.lab.identity;
 
+import com.lab.reservations.ReservationCancelService;
 import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -8,9 +9,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UserManagementService {
     private final UserRepository users;
+    private final ReservationCancelService reservationCancelService;
 
-    public UserManagementService(UserRepository users) {
+    public UserManagementService(UserRepository users, ReservationCancelService reservationCancelService) {
         this.users = users;
+        this.reservationCancelService = reservationCancelService;
     }
 
     @Transactional(readOnly = true)
@@ -22,6 +25,7 @@ public class UserManagementService {
     public UserSummaryResponse block(Authentication authentication, Long id) {
         User user = findOtherUser(authentication, id);
         user.setStatus(UserStatus.BLOCKED);
+        cancelReservations(authentication, user, "The user was blocked");
         return UserSummaryResponse.from(user);
     }
 
@@ -41,7 +45,14 @@ public class UserManagementService {
 
     @Transactional
     public void delete(Authentication authentication, Long id) {
-        findOtherUser(authentication, id).setDeleted(true);
+        User user = findOtherUser(authentication, id);
+        user.setDeleted(true);
+        cancelReservations(authentication, user, "The user was deleted");
+    }
+
+    private void cancelReservations(Authentication authentication, User user, String note) {
+        Long adminId = users.findByEmail(authentication.getName()).map(User::getId).orElse(null);
+        reservationCancelService.cancelActiveOf(user.getId(), adminId, note);
     }
 
     private User findOtherUser(Authentication authentication, Long id) {

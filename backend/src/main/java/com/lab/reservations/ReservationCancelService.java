@@ -7,6 +7,7 @@ import com.lab.resources.Resource;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,9 +36,7 @@ public class ReservationCancelService {
         Reservation reservation = reservations.findById(id).orElseThrow(this::notFound);
 
         // Same lock as approval, so a cancel and an approve cannot overwrite each other.
-        Resource resource = entityManager.find(
-                Resource.class, reservation.getResourceId(), LockModeType.PESSIMISTIC_WRITE);
-        entityManager.refresh(reservation);
+        Resource resource = lock(reservation);
 
         boolean admin = user.getRole() == Role.SYSTEM_ADMIN
                 || (user.getRole() == Role.LAB_ADMIN && resource != null
@@ -51,11 +50,39 @@ public class ReservationCancelService {
             }
         }
 
+        cancel(reservation, user.getId(), null);
+        return reservation;
+    }
+
+    /**
+     * Frees everything a blocked or deleted user still holds: pending and approved reservations that have not ended.
+     * Called by Identity inside its own transaction, so the account change and the cancellations succeed or fail together.
+     */
+    @Transactional
+    public void cancelActiveOf(Long userId, Long adminId, String note) {
+        List<Reservation> active = reservations.findByUserIdAndStatusInAndEndTimeAfterOrderByResourceIdAsc(
+                userId, List.of(ReservationStatus.PENDING_APPROVAL, ReservationStatus.APPROVED), LocalDateTime.now());
+        for (Reservation reservation : active) {
+            lock(reservation);
+            // It may have been rejected, cancelled or completed while we waited for the lock.
+            if (reservation.getStatus().canTransitionTo(ReservationStatus.CANCELLED)) {
+                cancel(reservation, adminId, note);
+            }
+        }
+    }
+
+    private Resource lock(Reservation reservation) {
+        Resource resource = entityManager.find(
+                Resource.class, reservation.getResourceId(), LockModeType.PESSIMISTIC_WRITE);
+        entityManager.refresh(reservation);
+        return resource;
+    }
+
+    private void cancel(Reservation reservation, Long changedBy, String note) {
         ReservationStatus previous = reservation.getStatus();
         reservation.cancel();
         history.save(new ReservationHistory(reservation.getId(), previous,
-                reservation.getStatus(), user.getId(), null));
-        return reservation;
+                reservation.getStatus(), changedBy, note));
     }
 
     private ResponseStatusException notFound() {

@@ -4,6 +4,9 @@
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <section class="card wide">
     <h1>Search resources</h1>
+    <c:if test="${pageContext.request.isUserInRole('STUDENT')}">
+        <p class="hint">Students can use the resources of their own department, so only those are listed.</p>
+    </c:if>
     <form class="filters" action="/search">
         <label>Name <input name="name" maxlength="150" value="<c:out value='${param.name}'/>"></label>
         <label>Type
@@ -43,6 +46,7 @@
         <label>To <input name="to" type="time" value="<c:out value='${param.to}'/>"></label>
         <label class="checkbox"><input name="availableNow" type="checkbox" value="true" ${param.availableNow == 'true' ? 'checked' : ''}> Available now</label>
         <button type="submit">Search</button>
+        <a class="button-link" href="/search">Reset</a>
     </form>
     <c:if test="${not empty error}"><p class="error" role="alert"><c:out value="${error}"/></p></c:if>
     <c:if test="${results != null}">
