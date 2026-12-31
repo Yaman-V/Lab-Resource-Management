@@ -114,7 +114,7 @@ The same through the API:
 2. Click **Block** next to a user: their status turns Blocked and their next page load sends them to the login page. **Unblock** reverses it.
 3. Pick another role in the user's **Role** list and click **Save**; the user has to log in again.
 4. Click **Delete**, then **Confirm**: the user disappears from the list (soft delete) and their session ends. Your own row says "Your account" and has no buttons because you cannot change your own account.
-5. Blocking or deleting a user also cancels their pending and approved reservations that have not ended, so the time is free again. Log in as `student1@univ.edu` and book a resource, then block them as the admin: **Lab reservations** shows the booking as cancelled, and its history keeps who cancelled it and why. Finished reservations stay as they were, and **Unblock** does not bring cancelled ones back.
+5. Blocking or deleting a user also cancels their pending and approved reservations that have not ended, so the time is free again. Log in as `student1@univ.edu` and book a resource, then block them as the admin: **Lab reservations** shows the booking as cancelled, and the `reservation_history` table keeps who cancelled it and why. Finished reservations stay as they were, and **Unblock** does not bring cancelled ones back.
 
 The same through the API:
 
