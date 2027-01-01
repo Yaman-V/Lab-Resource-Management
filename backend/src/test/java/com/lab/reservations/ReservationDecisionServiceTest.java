@@ -1,6 +1,7 @@
 package com.lab.reservations;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import com.lab.identity.Role;
@@ -34,7 +35,10 @@ class ReservationDecisionServiceTest {
         when(reservations.findById(5L)).thenReturn(Optional.of(reservation));
         when(entityManager.find(Resource.class, 1L, LockModeType.PESSIMISTIC_WRITE))
                 .thenReturn(mock(Resource.class));
-    }
+            User owner = mock(User.class);
+        when(owner.getStatus()).thenReturn(com.lab.identity.UserStatus.ACTIVE);
+        when(users.findById(2L)).thenReturn(Optional.of(owner));
+            }
 
     @Test
     void approvesWhenAvailable() {

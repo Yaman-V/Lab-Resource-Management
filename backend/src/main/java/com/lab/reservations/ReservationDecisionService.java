@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
+import com.lab.identity.UserStatus;
 /** Admin approval and rejection of pending reservations. */
 @Service
 public class ReservationDecisionService {
@@ -35,6 +35,10 @@ public class ReservationDecisionService {
     public Reservation approve(Long id, String adminEmail) {
         User admin = admin(adminEmail);
         Reservation reservation = lockForDecision(id, admin);
+                User owner = users.findById(reservation.getUserId()).orElseThrow(this::notFound);
+        if (owner.getStatus() != UserStatus.ACTIVE || owner.isDeleted()) {
+            throw new ReservationConflictException("The user who booked this is blocked or deleted");
+        }
         LocalDateTime now = LocalDateTime.now();
         if (!reservation.getStartTime().isAfter(now)) {
             throw new ReservationConflictException("This reservation's start time has passed");
