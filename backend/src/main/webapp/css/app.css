@@ -55,3 +55,6 @@ button:disabled { opacity: .5; cursor: default; }
 .error { color: #b91c1c; white-space: pre-line; }
 .notice { color: #166534; }
 [hidden] { display: none !important; }
+/* Narrow windows: the page scrolls sideways and the top bar stretches with it. */
+body { min-width: fit-content; }
+.topbar a, .topbar button, .who { white-space: nowrap; }

@@ -33,8 +33,10 @@ public class ReservationCompletionService {
     @Scheduled(fixedDelay = 60_000)
     @Transactional
     public void completeEnded() {
-        for (Reservation r : reservations.findByStatusAndEndTimeBefore(
-                ReservationStatus.APPROVED, LocalDateTime.now())) {
+              var ended = new java.util.ArrayList<>(reservations.findByStatusAndEndTimeBefore(
+                ReservationStatus.APPROVED, LocalDateTime.now()));
+        ended.sort(java.util.Comparator.comparing(Reservation::getResourceId));
+        for (Reservation r : ended) {
             lock(r);
             if (r.getStatus() == ReservationStatus.APPROVED) {
                 complete(r, null, "Completed automatically");

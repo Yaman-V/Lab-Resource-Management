@@ -13,31 +13,28 @@
 <header class="topbar">
     <a class="brand" href="/">Lab Reservations</a>
     <nav>
-        <c:if test="${not empty pageContext.request.remoteUser}">
-            <a href="/">Home</a>
-            <a href="/resources">Resources</a>
-            <a href="/search">Search</a>
-                        <a href="/search">Search</a>
-            <c:if test="${pageContext.request.isUserInRole('STUDENT') or pageContext.request.isUserInRole('FACULTY')}">
-                <a href="/reservations/new">Book</a>
-            </c:if>
-<a href="/reservations">My reservations</a>
-<a href="/reservations">My reservations</a>
-<c:if test="${pageContext.request.isUserInRole('LAB_ADMIN') or pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
-    <a href="/lab/reservations">Lab reservations</a>
-</c:if>
-            <a href="/profile">Profile</a>
-            <c:if test="${pageContext.request.isUserInRole('LAB_ADMIN') or pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
-                <a href="/lab/resources">Manage resources</a>
-            </c:if>
-            <c:if test="${pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
-                <a href="/admin/users">Users</a>
-                <a href="/admin/faculties">Faculties</a>
-                <a href="/admin/settings">Settings</a>
-            </c:if>
-            <%-- Slices add links to their pages here. --%>
+    <c:if test="${not empty pageContext.request.remoteUser}">
+        <a href="/">Home</a>
+    </c:if>
+    <a href="/resources">Resources</a>
+    <c:if test="${not empty pageContext.request.remoteUser}">
+        <a href="/search">Search</a>
+        <c:if test="${pageContext.request.isUserInRole('STUDENT') or pageContext.request.isUserInRole('FACULTY')}">
+            <a href="/reservations/new">Book</a>
         </c:if>
-    </nav>
+        <a href="/reservations">My reservations</a>
+        <c:if test="${pageContext.request.isUserInRole('LAB_ADMIN') or pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
+            <a href="/lab/resources">Manage resources</a>
+            <a href="/lab/reservations">Lab reservations</a>
+        </c:if>
+        <c:if test="${pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
+            <a href="/admin/users">Users</a>
+            <a href="/admin/faculties">Faculties</a>
+            <a href="/admin/settings">Settings</a>
+        </c:if>
+        <a href="/profile">Profile</a>
+    </c:if>
+</nav>
     <c:if test="${not empty pageContext.request.remoteUser}">
         <span class="who"><c:out value="${pageContext.request.remoteUser}"/></span>
         <c:choose>
