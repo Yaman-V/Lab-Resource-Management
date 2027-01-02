@@ -43,13 +43,27 @@
     </label>
     <c:choose>
         <c:when test="${systemAdmin and empty editingId}">
-            <label>Department ID
-                <input name="departmentId" type="number" min="1" value="<c:out value='${resourceForm.departmentId}'/>" required>
+            <label>Department
+                <select name="departmentId" required>
+                    <option value="">Choose a department</option>
+                    <c:forEach var="faculty" items="${faculties}">
+                        <optgroup label="<c:out value='${faculty.name}'/>">
+                            <c:forEach var="department" items="${faculty.departments}">
+                                <option value="${department.id}" ${department.id == resourceForm.departmentId ? 'selected' : ''}>
+                                    <c:out value="${department.name}"/>
+                                </option>
+                            </c:forEach>
+                        </optgroup>
+                    </c:forEach>
+                </select>
             </label>
         </c:when>
         <c:when test="${not empty editingId}">
-            <p>Department ID: <c:out value="${resourceForm.departmentId}"/> (fixed)</p>
+            <p>Department: <c:out value="${resourceForm.departmentName}"/> (fixed)</p>
         </c:when>
+        <c:otherwise>
+            <p>Department: <c:out value="${resourceForm.departmentName}"/> (fixed)</p>
+        </c:otherwise>
     </c:choose>
     <label>Location
         <input name="location" value="<c:out value='${resourceForm.location}'/>" maxlength="200">

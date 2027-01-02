@@ -14,8 +14,8 @@
 <dl class="details">
     <dt>Location</dt>
     <dd><c:out value="${resource.location}" default="Not specified"/></dd>
-    <dt>Department ID</dt>
-    <dd><c:out value="${resource.departmentId}"/></dd>
+    <dt>Department</dt>
+    <dd><c:out value="${resource.departmentName}"/></dd>
     <c:if test="${not empty resource.capacity}">
         <dt>Capacity</dt><dd><c:out value="${resource.capacity}"/></dd>
     </c:if>
