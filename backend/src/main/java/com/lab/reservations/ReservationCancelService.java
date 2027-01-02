@@ -70,6 +70,23 @@ public class ReservationCancelService {
             }
         }
     }
+        /** Cancels pending and approved reservations that have not ended, for a resource being deleted. */
+    @Transactional
+    public void cancelActiveForResource(Long resourceId, String adminEmail) {
+        Long adminId = users.findByEmail(adminEmail)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN))
+                .getId();
+        // Lock first, so a booking or approval cannot slip in while we cancel.
+        entityManager.find(Resource.class, resourceId, LockModeType.PESSIMISTIC_WRITE);
+        for (Reservation reservation : reservations.findByResourceIdAndStatusInAndEndTimeAfter(
+                resourceId, List.of(ReservationStatus.PENDING_APPROVAL, ReservationStatus.APPROVED),
+                LocalDateTime.now())) {
+            entityManager.refresh(reservation);
+            if (reservation.getStatus().canTransitionTo(ReservationStatus.CANCELLED)) {
+                cancel(reservation, adminId, "Resource deleted");
+            }
+        }
+    }
 
     private Resource lock(Reservation reservation) {
         Resource resource = entityManager.find(

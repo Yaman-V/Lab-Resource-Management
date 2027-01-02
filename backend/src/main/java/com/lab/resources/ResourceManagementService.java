@@ -11,23 +11,25 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.lab.reservations.ReservationCancelService;
 @Service
 public class ResourceManagementService {
     private final ResourceRepository resourceRepository;
     private final UserRepository userRepository;
     private final MaintenanceWindowRepository maintenanceWindowRepository;
-
+    private final ReservationCancelService reservationCancelService;
     private final ResourceReservationReadRepository reservationReadRepository;
 
     public ResourceManagementService(
             ResourceReservationReadRepository reservationReadRepository,
             ResourceRepository resourceRepository,
             UserRepository userRepository,
-            MaintenanceWindowRepository maintenanceWindowRepository) {
+            MaintenanceWindowRepository maintenanceWindowRepository
+        ,ReservationCancelService reservationCancelService) {
         this.reservationReadRepository = reservationReadRepository;
         this.resourceRepository = resourceRepository;
         this.userRepository = userRepository;
+        this.reservationCancelService = reservationCancelService;
         this.maintenanceWindowRepository = maintenanceWindowRepository;
     }
 
@@ -107,6 +109,7 @@ public class ResourceManagementService {
     public void deleteResource(Authentication authentication, Long id) {
         ManagerContext actor = loadActor(authentication);
         Resource resource = findManagedResource(actor, id);
+                reservationCancelService.cancelActiveForResource(id, authentication.getName());
         resource.setDeleted(true);
         resourceRepository.save(resource);
     }
@@ -317,4 +320,5 @@ public class ResourceManagementService {
     }
 
     private record ManagerContext(User user, boolean systemAdmin) {}
+           
 }
