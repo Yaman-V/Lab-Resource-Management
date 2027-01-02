@@ -4,6 +4,7 @@ import com.lab.identity.User;
 import com.lab.identity.UserRepository;
 import com.lab.identity.DepartmentRepository;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -180,10 +181,15 @@ public class ResourceManagementService {
     public MaintenanceWindowResponse createMaintenanceWindow(
             Authentication authentication, Long resourceId, MaintenanceWindowWriteRequest request) {
         ManagerContext actor = loadActor(authentication);
-        findManagedResource(actor, resourceId);
+        // Lock before checking, so an approval cannot slip in between the check and the save.
+        requireManaged(actor, resourceId, resourceRepository.findByIdForUpdate(resourceId));
         if (request.startTime() == null || request.endTime() == null
                 || !request.endTime().isAfter(request.startTime())) {
             throw new ResourceRequestException("endTime must be after startTime");
+        }
+        // The form has no seconds, so the current minute still counts as now.
+        if (request.startTime().isBefore(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES))) {
+            throw new ResourceRequestException("Maintenance cannot start in the past");
         }
         if (resourceRepository.hasApprovedReservationOverlap(resourceId, request.startTime(), request.endTime())) {
             throw new ResourceConflictException("Maintenance window overlaps an approved reservation");

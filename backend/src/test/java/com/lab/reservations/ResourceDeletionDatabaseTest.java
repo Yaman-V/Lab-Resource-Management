@@ -2,6 +2,7 @@ package com.lab.reservations;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.lab.resources.MaintenanceWindowWriteRequest;
 import com.lab.resources.ResourceConflictException;
 import com.lab.resources.ResourceManagementService;
 import com.lab.resources.ResourceNotFoundException;
@@ -28,7 +29,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Deleting a resource against a real PostgreSQL: the query and the row locks cannot be tested with mocks.
+ * Deleting a resource, scheduling maintenance against a real PostgreSQL: the query and the row locks cannot be tested with mocks.
  * Skipped unless LAB_TEST_DB_URL names a separate, disposable database (also LAB_TEST_DB_USER, LAB_TEST_DB_PASSWORD).
  */
 @SpringBootTest(properties = "app.upload-dir=target/test-uploads")
@@ -149,6 +150,30 @@ class ResourceDeletionDatabaseTest {
         assertTrue(deleted(resource));
     }
 
+    @Test
+    void approvalWaitingForMaintenanceIsRefused() {
+        Long booking = booking(resource, "PENDING_APPROVAL", tomorrow);
+
+        Throwable failure = runWhileFirstHoldsTheLock(
+                this::scheduleMaintenance, () -> decisions.approve(booking, LAB_ADMIN));
+
+        assertInstanceOf(ReservationConflictException.class, failure);
+        assertEquals("PENDING_APPROVAL", status(booking));
+        assertEquals(1, maintenanceWindows());
+    }
+
+    @Test
+    void maintenanceWaitingForAnApprovalIsRefused() {
+        Long booking = booking(resource, "PENDING_APPROVAL", tomorrow);
+
+        Throwable failure = runWhileFirstHoldsTheLock(
+                () -> decisions.approve(booking, LAB_ADMIN), this::scheduleMaintenance);
+
+        assertInstanceOf(ResourceConflictException.class, failure);
+        assertEquals("APPROVED", status(booking));
+        assertEquals(0, maintenanceWindows());
+    }
+
     /** Runs first, starts second, and commits first only once second is waiting for a lock. Returns second's failure. */
     private Throwable runWhileFirstHoldsTheLock(Runnable first, Runnable second) {
         CompletableFuture<Void> waiting = new TransactionTemplate(transactions).execute(status -> {
@@ -170,6 +195,16 @@ class ResourceDeletionDatabaseTest {
         } catch (CompletionException ex) {
             return ex.getCause();
         }
+    }
+
+    private void scheduleMaintenance() {
+        resources.createMaintenanceWindow(labAdmin(), resource,
+                new MaintenanceWindowWriteRequest(tomorrow.minusHours(1), tomorrow.plusHours(2), "Test"));
+    }
+
+    private int maintenanceWindows() {
+        return jdbc.queryForObject(
+                "SELECT count(*) FROM maintenance_windows WHERE resource_id = ?", Integer.class, resource);
     }
 
     private void submit() {
