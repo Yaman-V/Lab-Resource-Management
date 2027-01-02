@@ -4,12 +4,16 @@ import com.lab.resources.MaintenanceWindowRepository;
 import com.lab.resources.Resource;
 import com.lab.resources.ResourceRepository;
 import com.lab.resources.ResourceStatus;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DefaultAvailabilityService implements AvailabilityService {
+    private static final LocalTime LAST_MINUTE = LocalTime.of(23, 59);
+
     private final ResourceRepository resources;
     private final MaintenanceWindowRepository maintenanceWindows;
     private final ReservationRepository reservations;
@@ -44,8 +48,16 @@ public class DefaultAvailabilityService implements AvailabilityService {
     }
 
     private boolean insideOperatingHours(Resource resource, LocalDateTime start, LocalDateTime end) {
-        return start.toLocalDate().equals(end.toLocalDate())
-                && !start.toLocalTime().isBefore(resource.getOpenTime())
-                && !end.toLocalTime().isAfter(resource.getCloseTime());
+        LocalTime open = resource.getOpenTime();
+        LocalTime close = resource.getCloseTime();
+        // 24:00 cannot be stored, so closing at 23:59 means open until midnight.
+        boolean untilMidnight = !close.isBefore(LAST_MINUTE);
+        LocalDate day = start.toLocalDate();
+        LocalDateTime closes = untilMidnight ? day.plusDays(1).atStartOfDay() : day.atTime(close);
+        if (!end.isAfter(closes)) {
+            return !start.toLocalTime().isBefore(open);
+        }
+        // Past the first day: only a resource that never closes is open the whole time.
+        return untilMidnight && open.equals(LocalTime.MIDNIGHT);
     }
 }

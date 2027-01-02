@@ -165,6 +165,46 @@ The same through the API:
 3. Combine filters (all optional, joined with AND): `name`, `type`, `facultyId`, `departmentId`, `location`, `minCapacity`, `specs` (free text over the description, supported activities, computer specs/software/OS, equipment model and room facilities), `date` + `from` + `to` (free for that whole period, e.g. `date=2027-01-05&from=10:00&to=11:00`), and `availableNow=true`, e.g. `?departmentId=1&minCapacity=12` or `?specs=ubuntu`.
 4. Inactive and deleted resources never appear; a resource inside a maintenance window shows `UNDER_MAINTENANCE`. Invalid values (e.g. `type=SPACESHIP`, `minCapacity=0`) return `400`.
 
+## Book and approve a reservation
+
+1. Log in as `student1@univ.edu` and click **Book** in the top bar. Choose a resource (its opening hours are next to its name), a date, **From**, **To** and a purpose, then click **Request booking**. The times on offer follow the slot length in **Settings**.
+2. **My reservations** opens with the request as "pending approval". Click the resource's name to see its history; **Cancel** works until the start time.
+3. Log in as `labadmin@univ.edu` and open **Lab reservations**: **Approve** the request, or **Reject** it with a reason. Once an approved reservation has started, **Complete** closes it early; otherwise it is completed automatically within about a minute of its end. Admins can also cancel.
+4. Pending requests for the same time may overlap. Approve one of two overlapping requests, then try the other: the page says the resource is no longer available.
+5. Overnight bookings: as `admin@univ.edu`, open **Settings** and untick **A booking must start and end on the same day**. The booking form now also has an **End date**. The whole booking must be inside the opening hours, so a stay past midnight only fits a resource that is open around the clock: set its hours to 00:00 and 23:59 under **Manage resources** (closing at 23:59 counts as open until midnight). The longest booking in **Settings** still applies.
+6. Tick the setting again: new overnight requests are refused, and so is approving one that was still pending. Overnight reservations that were already approved stay approved.
+
+The same through the API (cookies as in the profile steps; use a future date):
+
+1. Book: `curl -b cookies.txt -H "Content-Type: application/json" http://localhost:8080/api/reservations -d '{"resourceId":1,"startTime":"2027-03-01T10:00:00","endTime":"2027-03-01T11:00:00","purpose":"Project work"}'` returns `201`. Times that break the booking settings return `400`; a resource that is not available then returns `409`.
+2. `GET /api/reservations` lists your own reservations, `GET /api/reservations/{id}` adds the history, and `POST /api/reservations/{id}/cancel` cancels.
+3. As a lab admin: `GET /api/lab/reservations`, then `POST /api/lab/reservations/{id}/approve`, `/reject` (body `{"reason":"..."}`), `/complete` or `/cancel`.
+
+## How reservation concurrency works
+
+- **One lock per resource.** Booking, approving, rejecting, cancelling and completing a reservation, and deleting a resource, each run in a database transaction that locks the resource's row (`PESSIMISTIC_WRITE`) before it checks availability or changes a status. Two of these on the same resource run one after the other; different resources do not wait for each other.
+- **Check after locking.** Booking and approval check availability (status, opening hours, maintenance, approved reservations) only once they hold the lock. Actions on an existing reservation also re-read it after locking, so a decision is never based on a status that changed while waiting.
+- **Only approved reservations block a time.** Overlapping pending requests are allowed. When two are approved at once, the second waits, then finds the time taken and gets `409`.
+- **The database is the last guard.** The constraint `no_overlap_approved` in `V1__schema.sql` refuses two approved reservations of one resource that overlap, even if the code above had a bug. Times are `[start, end)`, so back-to-back bookings are fine.
+- **Jobs that touch several resources** (automatic completion, and cancelling the reservations of a blocked or deleted user) lock them in order of resource ID, to avoid deadlocks between them.
+- **Not covered:** scheduling maintenance checks for approved reservations but does not take the lock, so a window saved at the same moment as an approval can overlap it.
+
+## Run the tests
+
+In IntelliJ, right-click `backend/src/test/java` and choose **Run 'All Tests'**, or run **Lifecycle > test** in the Maven tool window. With Maven installed, run `mvn test` in `backend`. These tests need no database.
+
+`ResourceDeletionDatabaseTest` checks the locks on a real PostgreSQL and is skipped unless it is given a separate database. It adds data, so never point it at `labres`:
+
+1. Create the database once, as `postgres`: `CREATE DATABASE labres_test OWNER labres;`
+2. Set these environment variables (in IntelliJ: in the run configuration) and run the tests again. Flyway creates the schema.
+   ```
+   LAB_TEST_DB_URL=jdbc:postgresql://localhost:5432/labres_test
+   LAB_TEST_DB_USER=labres
+   LAB_TEST_DB_PASSWORD=labres
+   ```
+
+`SmokeTest.java` calls a running app on port 8080, including two approvals at the same moment. It adds users and reservations, so start the app on a disposable database by setting `SPRING_DATASOURCE_URL` (for example to the URL above), then run `java SmokeTest.java` in the repository root.
+
 ## Seed accounts (password for all: `Password123!`)
 
 | Email                                | Role              | Notes                            |

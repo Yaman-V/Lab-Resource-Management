@@ -10,6 +10,7 @@ import com.lab.identity.UserRepository;
 import com.lab.resources.Resource;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,10 +22,11 @@ class ReservationDecisionServiceTest {
     private final AvailabilityService availability = mock(AvailabilityService.class);
     private final UserRepository users = mock(UserRepository.class);
     private final EntityManager entityManager = mock(EntityManager.class);
+    private final ReservationSettings settings = mock(ReservationSettings.class);
     private final ReservationDecisionService service =
-            new ReservationDecisionService(reservations, history, availability, users, entityManager);
+            new ReservationDecisionService(reservations, history, availability, users, entityManager, settings);
 
-    private final LocalDateTime start = LocalDateTime.now().plusDays(1);
+    private final LocalDateTime start = LocalDate.now().plusDays(1).atTime(10, 0);
     private final Reservation reservation = new Reservation(1L, 2L, start, start.plusHours(1), "Test");
 
     @BeforeEach
@@ -51,6 +53,21 @@ class ReservationDecisionServiceTest {
     void refusesApprovalWhenUnavailable() {
         assertThrows(ReservationConflictException.class, () -> service.approve(5L, "admin"));
         assertEquals(ReservationStatus.PENDING_APPROVAL, reservation.getStatus());
+    }
+
+    @Test
+    void approvesOvernightOnlyWhileSameDayOnlyIsOff() {
+        LocalDateTime evening = start.withHour(22);
+        Reservation overnight = new Reservation(1L, 2L, evening, evening.plusHours(4), "Test");
+        when(reservations.findById(6L)).thenReturn(Optional.of(overnight));
+        when(availability.isAvailable(1L, evening, evening.plusHours(4))).thenReturn(true);
+
+        when(settings.sameDayOnly()).thenReturn(true);
+        assertThrows(ReservationConflictException.class, () -> service.approve(6L, "admin"));
+        assertEquals(ReservationStatus.PENDING_APPROVAL, overnight.getStatus());
+
+        when(settings.sameDayOnly()).thenReturn(false);
+        assertEquals(ReservationStatus.APPROVED, service.approve(6L, "admin").getStatus());
     }
 
     @Test

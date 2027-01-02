@@ -20,15 +20,17 @@ public class ReservationDecisionService {
     private final AvailabilityService availability;
     private final UserRepository users;
     private final EntityManager entityManager;
+    private final ReservationSettings settings;
 
     public ReservationDecisionService(ReservationRepository reservations, ReservationHistoryRepository history,
                                       AvailabilityService availability, UserRepository users,
-                                      EntityManager entityManager) {
+                                      EntityManager entityManager, ReservationSettings settings) {
         this.reservations = reservations;
         this.history = history;
         this.availability = availability;
         this.users = users;
         this.entityManager = entityManager;
+        this.settings = settings;
     }
 
     @Transactional
@@ -42,6 +44,11 @@ public class ReservationDecisionService {
         LocalDateTime now = LocalDateTime.now();
         if (!reservation.getStartTime().isAfter(now)) {
             throw new ReservationConflictException("This reservation's start time has passed");
+        }
+        // The setting may have been turned on after the request was sent.
+        if (settings.sameDayOnly()
+                && !BookingRules.sameDay(reservation.getStartTime(), reservation.getEndTime())) {
+            throw new ReservationConflictException(BookingRules.SAME_DAY_MESSAGE);
         }
         if (!availability.isAvailable(reservation.getResourceId(),
                 reservation.getStartTime(), reservation.getEndTime())) {

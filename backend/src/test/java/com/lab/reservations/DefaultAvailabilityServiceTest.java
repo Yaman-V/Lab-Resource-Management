@@ -56,6 +56,24 @@ class DefaultAvailabilityServiceTest {
     }
 
     @Test
+    void acceptsOvernightOnlyWhenOpenAroundTheClock() {
+        hours(LocalTime.MIDNIGHT, LocalTime.of(23, 59));
+        assertTrue(service.isAvailable(1L, at(22), at(2).plusDays(1)));
+        assertTrue(service.isAvailable(1L, at(22), at(0).plusDays(1)));
+
+        hours(LocalTime.MIDNIGHT, LocalTime.of(23, 0));
+        assertFalse(service.isAvailable(1L, at(22), at(2).plusDays(1)));
+    }
+
+    @Test
+    void closingAt2359MeansOpenUntilMidnight() {
+        hours(LocalTime.of(8, 0), LocalTime.of(23, 59));
+        assertTrue(service.isAvailable(1L, at(22), at(0).plusDays(1)));
+        assertFalse(service.isAvailable(1L, at(22), at(1).plusDays(1)));
+        assertFalse(service.isAvailable(1L, at(7), at(9)));
+    }
+
+    @Test
     void rejectsMaintenanceOverlap() {
         when(maintenance.findOverlapping(1L, at(10), at(11)))
                 .thenReturn(List.of(mock(MaintenanceWindow.class)));
@@ -67,6 +85,11 @@ class DefaultAvailabilityServiceTest {
         when(reservations.existsByResourceIdAndStatusAndStartTimeLessThanAndEndTimeGreaterThan(
                 1L, ReservationStatus.APPROVED, at(11), at(10))).thenReturn(true);
         assertFalse(service.isAvailable(1L, at(10), at(11)));
+    }
+
+    private void hours(LocalTime open, LocalTime close) {
+        when(resource.getOpenTime()).thenReturn(open);
+        when(resource.getCloseTime()).thenReturn(close);
     }
 
     private LocalDateTime at(int hour) {
