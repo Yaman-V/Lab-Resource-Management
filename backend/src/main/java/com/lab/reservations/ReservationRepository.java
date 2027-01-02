@@ -17,6 +17,4 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
             Long resourceId, ReservationStatus status, LocalDateTime end, LocalDateTime start);
     List<Reservation> findByResourceIdInOrderByStartTimeDesc(java.util.Collection<Long> resourceIds);
     List<Reservation> findByStatusAndEndTimeBefore(ReservationStatus status, LocalDateTime time);     
-    List<Reservation> findByResourceIdAndStatusInAndEndTimeAfter(
-            Long resourceId, java.util.Collection<ReservationStatus> statuses, LocalDateTime time);
 }

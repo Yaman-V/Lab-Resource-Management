@@ -2,10 +2,12 @@ package com.lab.resources;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -193,6 +195,17 @@ class ResourceControllerSecurityTest {
         verify(resourceManagementService).updateResource(
                 any(Authentication.class), eq(7L), any(ResourceWriteRequest.class), isNull(), eq(true));
         verify(imageStorage).delete("old.png");
+    }
+
+    @Test
+    @WithMockUser(username = "labadmin@example.edu", roles = "LAB_ADMIN")
+    void showsWhyADeleteWasRefusedOnTheManagementPage() throws Exception {
+        doThrow(new ResourceConflictException("Still booked"))
+                .when(resourceManagementService).deleteResource(any(Authentication.class), eq(7L));
+
+        mockMvc.perform(post("/lab/resources/7/delete"))
+                .andExpect(redirectedUrl("/lab/resources"))
+                .andExpect(flash().attribute("error", "Still booked"));
     }
 
     @Test

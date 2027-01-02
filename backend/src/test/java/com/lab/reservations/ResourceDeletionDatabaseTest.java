@@ -2,6 +2,7 @@ package com.lab.reservations;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.lab.resources.ResourceConflictException;
 import com.lab.resources.ResourceManagementService;
 import com.lab.resources.ResourceNotFoundException;
 import java.time.LocalDate;
@@ -16,7 +17,6 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -28,7 +28,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Deleting a resource against a real PostgreSQL: the query, the rollback and the row locks cannot be tested with mocks.
+ * Deleting a resource against a real PostgreSQL: the query and the row locks cannot be tested with mocks.
  * Skipped unless LAB_TEST_DB_URL names a separate, disposable database (also LAB_TEST_DB_USER, LAB_TEST_DB_PASSWORD).
  */
 @SpringBootTest(properties = "app.upload-dir=target/test-uploads")
@@ -66,61 +66,46 @@ class ResourceDeletionDatabaseTest {
     }
 
     @Test
-    void cancelsOnlyUnfinishedPendingAndApprovedReservationsOfThatResource() {
+    void refusesWhileAPendingFutureReservationExists() {
+        assertRefused(booking(resource, "PENDING_APPROVAL", tomorrow), "PENDING_APPROVAL");
+    }
+
+    @Test
+    void refusesWhileAnApprovedFutureReservationExists() {
+        assertRefused(booking(resource, "APPROVED", tomorrow), "APPROVED");
+    }
+
+    @Test
+    void refusesWhileAnApprovedReservationIsInProgress() {
+        assertRefused(booking(resource, "APPROVED", now.minusMinutes(30)), "APPROVED");
+    }
+
+    @Test
+    void deletesWhenOnlyFinishedOrInactiveReservationsExist() {
         Long other = newResource("Software Engineering");
-        Long pending = booking(resource, "PENDING_APPROVAL", tomorrow);
-        Long approved = booking(resource, "APPROVED", tomorrow);
-        Long inProgress = booking(resource, "APPROVED", now.minusMinutes(30));
-        List<Long> untouched = List.of(
-                booking(resource, "APPROVED", now.minusHours(3)),
-                booking(resource, "PENDING_APPROVAL", now.minusHours(3)),
+        List<Long> bookings = List.of(
+                booking(resource, "CANCELLED", tomorrow),
                 booking(resource, "REJECTED", tomorrow),
                 booking(resource, "COMPLETED", now.minusHours(5)),
-                booking(other, "PENDING_APPROVAL", tomorrow),
+                booking(resource, "APPROVED", now.minusHours(3)),
+                booking(resource, "PENDING_APPROVAL", now.minusHours(3)),
                 booking(other, "APPROVED", tomorrow));
-        List<String> before = untouched.stream().map(this::row).toList();
+        List<String> before = bookings.stream().map(this::row).toList();
 
         resources.deleteResource(labAdmin(), resource);
 
         assertTrue(deleted(resource));
-        assertCancelled(pending, "PENDING_APPROVAL");
-        assertCancelled(approved, "APPROVED");
-        assertCancelled(inProgress, "APPROVED");
-        assertEquals(before, untouched.stream().map(this::row).toList());
-        untouched.forEach(id -> assertEquals(List.of(), history(id)));
         assertFalse(deleted(other));
+        assertEquals(before, bookings.stream().map(this::row).toList());
     }
 
     @Test
-    void anotherDepartmentsLabAdminIsRefusedAndNothingIsCancelled() {
+    void anotherDepartmentsLabAdminIsRefused() {
         Long foreign = newResource("Chemistry");
-        Long booking = booking(foreign, "APPROVED", tomorrow);
 
         assertThrows(ResourceNotFoundException.class, () -> resources.deleteResource(labAdmin(), foreign));
 
-        assertUnchanged(foreign, booking, "APPROVED");
-    }
-
-    @Test
-    void rollsBackEverythingWhenOneCancellationFails() {
-        Long first = booking(resource, "PENDING_APPROVAL", tomorrow);
-        Long second = booking(resource, "APPROVED", tomorrow);
-        whileDatabaseRefuses("reservation_history", "reservation_id <> " + second, () ->
-                assertThrows(DataIntegrityViolationException.class,
-                        () -> resources.deleteResource(labAdmin(), resource)));
-
-        assertUnchanged(resource, first, "PENDING_APPROVAL");
-        assertUnchanged(resource, second, "APPROVED");
-    }
-
-    @Test
-    void rollsBackTheCancellationsWhenTheDeletionItselfFails() {
-        Long booking = booking(resource, "APPROVED", tomorrow);
-        whileDatabaseRefuses("resources", "NOT (deleted AND id = " + resource + ")", () ->
-                assertThrows(DataIntegrityViolationException.class,
-                        () -> resources.deleteResource(labAdmin(), resource)));
-
-        assertUnchanged(resource, booking, "APPROVED");
+        assertFalse(deleted(foreign));
     }
 
     @Test
@@ -129,43 +114,39 @@ class ResourceDeletionDatabaseTest {
                 () -> resources.deleteResource(labAdmin(), resource), this::submit);
 
         assertInstanceOf(ResourceNotFoundException.class, failure);
+        assertTrue(deleted(resource));
         assertEquals(0, jdbc.queryForObject(
                 "SELECT count(*) FROM reservations WHERE resource_id = ?", Integer.class, resource));
     }
 
     @Test
-    void deleteWaitingForASubmitCancelsTheNewReservation() {
-        assertNull(runWhileFirstHoldsTheLock(
-                this::submit, () -> resources.deleteResource(labAdmin(), resource)));
+    void deleteWaitingForASubmitIsRefused() {
+        Throwable failure = runWhileFirstHoldsTheLock(
+                this::submit, () -> resources.deleteResource(labAdmin(), resource));
 
-        Long id = jdbc.queryForObject("SELECT id FROM reservations WHERE resource_id = ?", Long.class, resource);
-        assertTrue(deleted(resource));
-        assertEquals("CANCELLED", status(id));
-        assertEquals(1, history(id).stream().filter(h -> h.endsWith("|Resource deleted")).count());
+        assertInstanceOf(ResourceConflictException.class, failure);
+        assertFalse(deleted(resource));
     }
 
     @Test
-    void approveWaitingForADeleteIsRefused() {
+    void deleteWaitingForAnApprovalIsRefused() {
         Long booking = booking(resource, "PENDING_APPROVAL", tomorrow);
 
         Throwable failure = runWhileFirstHoldsTheLock(
-                () -> resources.deleteResource(labAdmin(), resource), () -> decisions.approve(booking, LAB_ADMIN));
+                () -> decisions.approve(booking, LAB_ADMIN), () -> resources.deleteResource(labAdmin(), resource));
 
-        assertInstanceOf(ReservationConflictException.class, failure);
-        assertCancelled(booking, "PENDING_APPROVAL");
+        assertInstanceOf(ResourceConflictException.class, failure);
+        assertFalse(deleted(resource));
+        assertEquals("APPROVED", status(booking));
     }
 
     @Test
-    void deleteWaitingForAnApprovalCancelsTheApprovedReservation() {
-        Long booking = booking(resource, "PENDING_APPROVAL", tomorrow);
+    void secondOfTwoSimultaneousDeletesFindsNothing() {
+        Throwable failure = runWhileFirstHoldsTheLock(() -> resources.deleteResource(labAdmin(), resource),
+                () -> resources.deleteResource(labAdmin(), resource));
 
-        assertNull(runWhileFirstHoldsTheLock(
-                () -> decisions.approve(booking, LAB_ADMIN), () -> resources.deleteResource(labAdmin(), resource)));
-
+        assertInstanceOf(ResourceNotFoundException.class, failure);
         assertTrue(deleted(resource));
-        assertEquals("CANCELLED", status(booking));
-        assertEquals(List.of("PENDING_APPROVAL|APPROVED|" + LAB_ADMIN + "|null",
-                "APPROVED|CANCELLED|" + LAB_ADMIN + "|Resource deleted"), history(booking));
     }
 
     /** Runs first, starts second, and commits first only once second is waiting for a lock. Returns second's failure. */
@@ -191,15 +172,6 @@ class ResourceDeletionDatabaseTest {
         }
     }
 
-    private void whileDatabaseRefuses(String table, String check, Runnable action) {
-        jdbc.execute("ALTER TABLE " + table + " ADD CONSTRAINT test_refuses CHECK (" + check + ") NOT VALID");
-        try {
-            action.run();
-        } finally {
-            jdbc.execute("ALTER TABLE " + table + " DROP CONSTRAINT test_refuses");
-        }
-    }
-
     private void submit() {
         submissions.submit(STUDENT, new ReservationRequest(resource, tomorrow, tomorrow.plusHours(1), "Test"));
     }
@@ -219,15 +191,10 @@ class ResourceDeletionDatabaseTest {
                 status.equals("REJECTED") ? "No" : null, STUDENT);
     }
 
-    private void assertCancelled(Long id, String from) {
-        assertEquals("CANCELLED", status(id));
-        assertEquals(List.of(from + "|CANCELLED|" + LAB_ADMIN + "|Resource deleted"), history(id));
-    }
-
-    private void assertUnchanged(Long resourceId, Long id, String status) {
-        assertFalse(deleted(resourceId));
+    private void assertRefused(Long id, String status) {
+        assertThrows(ResourceConflictException.class, () -> resources.deleteResource(labAdmin(), resource));
+        assertFalse(deleted(resource));
         assertEquals(status, status(id));
-        assertEquals(List.of(), history(id));
     }
 
     private boolean deleted(Long id) {
@@ -241,15 +208,6 @@ class ResourceDeletionDatabaseTest {
 
     private String row(Long id) {
         return jdbc.queryForObject("SELECT r::text FROM reservations r WHERE id = ?", String.class, id);
-    }
-
-    private List<String> history(Long id) {
-        return jdbc.query("""
-                SELECT h.from_status, h.to_status, u.email, h.note
-                FROM reservation_history h LEFT JOIN users u ON u.id = h.changed_by
-                WHERE h.reservation_id = ? ORDER BY h.id
-                """, (rs, n) -> rs.getString(1) + "|" + rs.getString(2) + "|" + rs.getString(3)
-                + "|" + rs.getString(4), id);
     }
 
     private static Authentication labAdmin() {
