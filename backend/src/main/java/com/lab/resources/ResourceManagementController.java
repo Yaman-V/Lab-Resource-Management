@@ -179,6 +179,8 @@ public class ResourceManagementController {
         try {
             resourceManagementService.deleteResource(authentication, id);
             redirectAttributes.addFlashAttribute("notice", "Resource deleted.");
+        } catch (ResourceConflictException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
         } catch (ResourceNotFoundException ex) {
             redirectAttributes.addFlashAttribute("error", "Resource not found.");
         }

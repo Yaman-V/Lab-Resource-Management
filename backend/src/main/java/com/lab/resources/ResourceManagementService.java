@@ -4,6 +4,7 @@ import com.lab.identity.User;
 import com.lab.identity.UserRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.security.core.Authentication;
@@ -106,7 +107,12 @@ public class ResourceManagementService {
     @Transactional
     public void deleteResource(Authentication authentication, Long id) {
         ManagerContext actor = loadActor(authentication);
-        Resource resource = findManagedResource(actor, id);
+        // Lock before checking, so a booking or approval cannot slip in between the check and the delete.
+        Resource resource = requireManaged(actor, id, resourceRepository.findByIdForUpdate(id));
+        if (resourceRepository.hasActiveReservations(id, LocalDateTime.now())) {
+            throw new ResourceConflictException(
+                    "Cancel or reject this resource's active reservations before deleting it");
+        }
         resource.setDeleted(true);
         resourceRepository.save(resource);
     }
@@ -273,8 +279,11 @@ public class ResourceManagementService {
     }
 
     private Resource findManagedResource(ManagerContext actor, Long id) {
-        Resource resource = resourceRepository.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new ResourceNotFoundException(id));
+        return requireManaged(actor, id, resourceRepository.findByIdAndDeletedFalse(id));
+    }
+
+    private Resource requireManaged(ManagerContext actor, Long id, Optional<Resource> found) {
+        Resource resource = found.orElseThrow(() -> new ResourceNotFoundException(id));
         if (!actor.systemAdmin() && !actor.user().getDepartmentId().equals(resource.getDepartmentId())) {
             throw new ResourceNotFoundException(id);
         }

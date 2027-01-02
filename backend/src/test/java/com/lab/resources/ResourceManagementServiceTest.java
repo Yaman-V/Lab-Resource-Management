@@ -1,9 +1,12 @@
 package com.lab.resources;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -168,13 +171,45 @@ class ResourceManagementServiceTest {
         Authentication authentication = actor(Role.LAB_ADMIN, 5L);
         Resource resource = new MeetingRoom();
         resource.setDepartmentId(5L);
-        when(resourceRepository.findByIdAndDeletedFalse(4L)).thenReturn(Optional.of(resource));
+        when(resourceRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(resource));
         when(resourceRepository.save(resource)).thenReturn(resource);
 
         service.deleteResource(authentication, 4L);
 
         org.junit.jupiter.api.Assertions.assertTrue(resource.isDeleted());
-        verify(resourceRepository).save(resource);
+        var order = inOrder(resourceRepository);
+        order.verify(resourceRepository).findByIdForUpdate(4L);
+        order.verify(resourceRepository).hasActiveReservations(eq(4L), any());
+        order.verify(resourceRepository).save(resource);
+    }
+
+    @Test
+    void refusesToDeleteAResourceWithActiveReservations() {
+        Authentication authentication = actor(Role.LAB_ADMIN, 5L);
+        Resource resource = new MeetingRoom();
+        resource.setDepartmentId(5L);
+        when(resourceRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(resource));
+        when(resourceRepository.hasActiveReservations(eq(4L), any())).thenReturn(true);
+
+        ResourceConflictException refusal = assertThrows(
+                ResourceConflictException.class, () -> service.deleteResource(authentication, 4L));
+
+        assertEquals("Cancel or reject this resource's active reservations before deleting it", refusal.getMessage());
+        assertFalse(resource.isDeleted());
+        verify(resourceRepository, never()).save(any());
+    }
+
+    @Test
+    void labAdminCannotDeleteAnotherDepartmentsResource() {
+        Authentication authentication = actor(Role.LAB_ADMIN, 5L);
+        Resource resource = new MeetingRoom();
+        resource.setDepartmentId(9L);
+        when(resourceRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(resource));
+
+        assertThrows(ResourceNotFoundException.class, () -> service.deleteResource(authentication, 4L));
+
+        assertFalse(resource.isDeleted());
+        verify(resourceRepository, never()).save(any());
     }
 
     @Test
