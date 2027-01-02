@@ -52,6 +52,7 @@ public class ResourceSearchService {
                 resource.getName(),
                 resource.getDescription(),
                 resource.getDepartmentId(),
+                null,
                 resource.getLocation(),
                 resource.getCapacity(),
                 underMaintenance.contains(resource.getId()) ? ResourceStatus.UNDER_MAINTENANCE : resource.getStatus(),
