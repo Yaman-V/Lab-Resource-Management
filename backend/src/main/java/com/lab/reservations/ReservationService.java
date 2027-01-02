@@ -19,15 +19,17 @@ public class ReservationService {
     private final ReservationRepository reservations;
     private final ReservationHistoryRepository history;
     private final AvailabilityService availability;
+    private final ReservationSettings settings;
 
     public ReservationService(EntityManager entityManager, UserRepository users,
                               ReservationRepository reservations, ReservationHistoryRepository history,
-                              AvailabilityService availability) {
+                              AvailabilityService availability, ReservationSettings settings) {
         this.entityManager = entityManager;
         this.users = users;
         this.reservations = reservations;
         this.history = history;
         this.availability = availability;
+        this.settings = settings;
     }
 
     @Transactional
@@ -35,7 +37,7 @@ public class ReservationService {
         User user = users.findByEmail(email)
                 .orElseThrow(() -> new AccessDeniedException("Authenticated user was not found"));
         BookingRules.check(request.startTime(), request.endTime(), LocalDateTime.now(),
-                setting("slot_minutes"), setting("max_booking_hours"));
+                settings.slotMinutes(), settings.maxBookingHours(), settings.sameDayOnly());
 
         // SELECT ... FOR UPDATE: other transactions locking this resource wait until we commit.
         Resource resource = entityManager.find(Resource.class, request.resourceId(), LockModeType.PESSIMISTIC_WRITE);
@@ -55,12 +57,5 @@ public class ReservationService {
                 request.startTime(), request.endTime(), request.purpose().trim()));
         history.save(new ReservationHistory(saved.getId(), null, saved.getStatus(), user.getId(), null));
         return ReservationResponse.from(saved);
-    }
-
-    private int setting(String key) {
-        Object value = entityManager.createNativeQuery("SELECT value FROM settings WHERE key = :key")
-                .setParameter("key", key)
-                .getSingleResult();
-        return Integer.parseInt(value.toString());
     }
 }

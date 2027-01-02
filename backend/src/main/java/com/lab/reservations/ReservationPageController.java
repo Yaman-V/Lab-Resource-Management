@@ -27,15 +27,17 @@ public class ReservationPageController {
     private final ReservationCancelService cancellations;
     private final ResourceRepository resources;
     private final UserRepository users;
+    private final ReservationSettings settings;
 
     public ReservationPageController(ReservationService bookings, MyReservationsService mine,
                                      ReservationCancelService cancellations, ResourceRepository resources,
-                                     UserRepository users) {
+                                     UserRepository users, ReservationSettings settings) {
         this.bookings = bookings;
         this.mine = mine;
         this.cancellations = cancellations;
         this.resources = resources;
         this.users = users;
+        this.settings = settings;
     }
 
     @GetMapping("/new")
@@ -49,15 +51,17 @@ public class ReservationPageController {
     public String book(Authentication auth, @RequestParam Long resourceId,
                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                        @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime start,
+                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
                        @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime end,
                        @RequestParam String purpose, Model model, RedirectAttributes redirect) {
         if (purpose.isBlank() || purpose.length() > 500) {
             model.addAttribute("error", "Purpose must be between 1 and 500 characters");
             return showForm(auth, model);
         }
+        LocalDate lastDay = endDate == null ? date : endDate; // left empty for a booking within one day
         try {
             ReservationResponse saved = bookings.submit(auth.getName(),
-                    new ReservationRequest(resourceId, date.atTime(start), date.atTime(end), purpose));
+                    new ReservationRequest(resourceId, date.atTime(start), lastDay.atTime(end), purpose));
             redirect.addFlashAttribute("notice", "Request #" + saved.id() + " sent. It is waiting for approval.");
             return "redirect:/reservations";
         } catch (ReservationRequestException | ReservationConflictException | ResourceNotFoundException ex) {
@@ -74,11 +78,14 @@ public class ReservationPageController {
                 .filter(r -> user.getRole() != Role.STUDENT || r.getDepartmentId().equals(user.getDepartmentId()))
                 .map(BookableResource::new)
                 .toList());
-        // Every half hour of the day; the booking rules check the resource's opening hours.
-        List<String> times = IntStream.range(0, 48)
-                .mapToObj(i -> String.format("%02d:%02d", i / 2, i % 2 * 30))
+        // Every slot of the day; the availability check covers the resource's opening hours.
+        int slotMinutes = settings.slotMinutes();
+        List<String> times = IntStream.range(0, 24 * 60 / slotMinutes)
+                .map(i -> i * slotMinutes)
+                .mapToObj(minute -> String.format("%02d:%02d", minute / 60, minute % 60))
                 .toList();
         model.addAttribute("times", times);
+        model.addAttribute("sameDayOnly", settings.sameDayOnly());
         model.addAttribute("today", LocalDate.now().toString());
         return "reservations/book";
     }

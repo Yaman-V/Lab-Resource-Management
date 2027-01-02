@@ -22,6 +22,9 @@
                 </c:forEach>
             </select>
         </label>
+        <c:if test="${not sameDayOnly}">
+            <label>End date (leave empty for the same day) <input type="date" name="endDate" min="${today}" value="<c:out value='${param.endDate}'/>"></label>
+        </c:if>
         <label>To
             <select name="end" required>
                 <option value="">Choose</option>
