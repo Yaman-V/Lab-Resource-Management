@@ -48,6 +48,9 @@ class ResourceManagementServiceTest {
     @Mock
     private DepartmentRepository departmentRepository;
 
+    @Mock
+    private ResourceCategoryRepository categoryRepository;
+
     @InjectMocks
     private ResourceManagementService service;
 
@@ -306,9 +309,9 @@ class ResourceManagementServiceTest {
         Authentication authentication = actor(Role.LAB_ADMIN, 5L);
         Resource resource = new MeetingRoom();
         resource.setDepartmentId(5L);
-        when(resourceRepository.findByIdAndDeletedFalse(7L)).thenReturn(Optional.of(resource));
-        LocalDateTime start = LocalDateTime.of(2026, 12, 20, 14, 0);
-        LocalDateTime end = LocalDateTime.of(2026, 12, 20, 16, 0);
+        when(resourceRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(resource));
+        LocalDateTime start = tomorrowAt(14);
+        LocalDateTime end = tomorrowAt(16);
         when(resourceRepository.hasApprovedReservationOverlap(7L, start, end)).thenReturn(false);
         when(maintenanceWindowRepository.save(any(MaintenanceWindow.class)))
                 .thenAnswer(call -> call.getArgument(0));
@@ -328,9 +331,9 @@ class ResourceManagementServiceTest {
         Authentication authentication = actor(Role.LAB_ADMIN, 5L);
         Resource resource = new MeetingRoom();
         resource.setDepartmentId(5L);
-        when(resourceRepository.findByIdAndDeletedFalse(7L)).thenReturn(Optional.of(resource));
-        LocalDateTime start = LocalDateTime.of(2026, 12, 20, 14, 0);
-        LocalDateTime end = LocalDateTime.of(2026, 12, 20, 16, 0);
+        when(resourceRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(resource));
+        LocalDateTime start = tomorrowAt(14);
+        LocalDateTime end = tomorrowAt(16);
         when(resourceRepository.hasApprovedReservationOverlap(7L, start, end)).thenReturn(true);
 
         assertThrows(ResourceConflictException.class, () -> service.createMaintenanceWindow(
@@ -344,15 +347,54 @@ class ResourceManagementServiceTest {
         Authentication authentication = actor(Role.LAB_ADMIN, 5L);
         Resource resource = new MeetingRoom();
         resource.setDepartmentId(5L);
-        when(resourceRepository.findByIdAndDeletedFalse(7L)).thenReturn(Optional.of(resource));
-        LocalDateTime start = LocalDateTime.of(2026, 12, 20, 16, 0);
-        LocalDateTime end = LocalDateTime.of(2026, 12, 20, 14, 0);
+        when(resourceRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(resource));
+        LocalDateTime start = tomorrowAt(16);
+        LocalDateTime end = tomorrowAt(14);
 
         assertThrows(ResourceRequestException.class, () -> service.createMaintenanceWindow(
                 authentication, 7L, new MaintenanceWindowWriteRequest(start, end, null)));
 
         verify(resourceRepository, never()).hasApprovedReservationOverlap(any(), any(), any());
         verify(maintenanceWindowRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsMaintenanceWindowThatStartsInThePast() {
+        Authentication authentication = actor(Role.LAB_ADMIN, 5L);
+        Resource resource = new MeetingRoom();
+        resource.setDepartmentId(5L);
+        when(resourceRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(resource));
+        LocalDateTime start = LocalDateTime.now().minusMinutes(2);
+
+        assertThrows(ResourceRequestException.class, () -> service.createMaintenanceWindow(
+                authentication, 7L, new MaintenanceWindowWriteRequest(start, start.plusHours(1), null)));
+
+        verify(maintenanceWindowRepository, never()).save(any());
+    }
+
+    @Test
+    void acceptsMaintenanceWindowThatStartsThisMinute() {
+        Authentication authentication = actor(Role.LAB_ADMIN, 5L);
+        Resource resource = new MeetingRoom();
+        resource.setDepartmentId(5L);
+        when(resourceRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(resource));
+        when(maintenanceWindowRepository.save(any(MaintenanceWindow.class))).thenAnswer(call -> call.getArgument(0));
+        LocalDateTime start = LocalDateTime.now();
+
+        assertEquals(start, service.createMaintenanceWindow(authentication, 7L,
+                new MaintenanceWindowWriteRequest(start, start.plusHours(1), null)).startTime());
+    }
+
+    @Test
+    void savesTheChosenCategoryAndRejectsAnUnknownOne() {
+        Authentication authentication = actor(Role.LAB_ADMIN, 5L);
+        when(resourceRepository.save(any(Resource.class))).thenAnswer(call -> call.getArgument(0));
+        when(categoryRepository.findByIdForShare(3L)).thenReturn(Optional.of(new ResourceCategory("Robotics")));
+
+        assertEquals("Robotics", service.createResource(
+                authentication, request(ResourceType.LABORATORY, null, 3L)).categoryName());
+        assertThrows(ResourceRequestException.class, () -> service.createResource(
+                authentication, request(ResourceType.LABORATORY, null, 4L)));
     }
 
     @Test
@@ -450,7 +492,15 @@ class ResourceManagementServiceTest {
                 email, "test", List.of(new SimpleGrantedAuthority("ROLE_" + role.name())));
     }
 
+    private static LocalDateTime tomorrowAt(int hour) {
+        return java.time.LocalDate.now().plusDays(1).atTime(hour, 0);
+    }
+
     private ResourceWriteRequest request(ResourceType type, Long departmentId) {
+        return request(type, departmentId, null);
+    }
+
+    private ResourceWriteRequest request(ResourceType type, Long departmentId, Long categoryId) {
         return new ResourceWriteRequest(
                 type,
                 "Example resource",
@@ -473,6 +523,7 @@ class ResourceManagementServiceTest {
                 "Training",
                 "ROOM-1",
                 10,
-                "Projector");
+                "Projector",
+                categoryId);
     }
 }

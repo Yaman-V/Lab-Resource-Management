@@ -19,6 +19,7 @@
                     <li class="resource-item">
                         <h3><c:out value="${resource.name}"/></h3>
                         <p><c:out value="${resource.typeLabel}"/> &middot;
+                            <c:if test="${not empty resource.categoryName}"><c:out value="${resource.categoryName}"/> &middot;</c:if>
                             <c:out value="${resource.departmentName}"/> &middot;
                             <c:out value="${resource.statusLabel}"/></p>
                         <div class="resource-actions">

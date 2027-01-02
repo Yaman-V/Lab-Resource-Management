@@ -58,6 +58,7 @@ public class ResourceSearchService {
                 underMaintenance.contains(resource.getId()) ? ResourceStatus.UNDER_MAINTENANCE : resource.getStatus(),
                 resource.getOpenTime(),
                 resource.getCloseTime(),
-                resource.getImagePath() == null ? null : "/resources/" + resource.getId() + "/image");
+                resource.getImagePath() == null ? null : "/resources/" + resource.getId() + "/image",
+                resource.getCategoryName());
     }
 }

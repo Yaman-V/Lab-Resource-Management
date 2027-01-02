@@ -4,6 +4,7 @@ import com.lab.identity.User;
 import com.lab.identity.UserRepository;
 import com.lab.identity.DepartmentRepository;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -20,6 +21,7 @@ public class ResourceManagementService {
     private final UserRepository userRepository;
     private final MaintenanceWindowRepository maintenanceWindowRepository;
     private final DepartmentRepository departmentRepository;
+    private final ResourceCategoryRepository categoryRepository;
 
     private final ResourceReservationReadRepository reservationReadRepository;
 
@@ -28,12 +30,14 @@ public class ResourceManagementService {
             ResourceRepository resourceRepository,
             UserRepository userRepository,
             MaintenanceWindowRepository maintenanceWindowRepository,
-            DepartmentRepository departmentRepository) {
+            DepartmentRepository departmentRepository,
+            ResourceCategoryRepository categoryRepository) {
         this.reservationReadRepository = reservationReadRepository;
         this.resourceRepository = resourceRepository;
         this.userRepository = userRepository;
         this.maintenanceWindowRepository = maintenanceWindowRepository;
         this.departmentRepository = departmentRepository;
+        this.categoryRepository = categoryRepository;
     }
 
     @Transactional(readOnly = true)
@@ -118,6 +122,7 @@ public class ResourceManagementService {
                     "Cancel or reject this resource's active reservations before deleting it");
         }
         resource.setDeleted(true);
+        resource.setCategory(null); // otherwise a resource nobody can see would block deleting its category
         resourceRepository.save(resource);
     }
 
@@ -180,10 +185,15 @@ public class ResourceManagementService {
     public MaintenanceWindowResponse createMaintenanceWindow(
             Authentication authentication, Long resourceId, MaintenanceWindowWriteRequest request) {
         ManagerContext actor = loadActor(authentication);
-        findManagedResource(actor, resourceId);
+        // Lock before checking, so an approval cannot slip in between the check and the save.
+        requireManaged(actor, resourceId, resourceRepository.findByIdForUpdate(resourceId));
         if (request.startTime() == null || request.endTime() == null
                 || !request.endTime().isAfter(request.startTime())) {
             throw new ResourceRequestException("endTime must be after startTime");
+        }
+        // The form has no seconds, so the current minute still counts as now.
+        if (request.startTime().isBefore(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES))) {
+            throw new ResourceRequestException("Maintenance cannot start in the past");
         }
         if (resourceRepository.hasApprovedReservationOverlap(resourceId, request.startTime(), request.endTime())) {
             throw new ResourceConflictException("Maintenance window overlaps an approved reservation");
@@ -307,9 +317,18 @@ public class ResourceManagementService {
         return resource;
     }
 
+    private ResourceCategory findCategory(Long id) {
+        if (id == null) {
+            return null;
+        }
+        return categoryRepository.findByIdForShare(id)
+                .orElseThrow(() -> new ResourceRequestException("Category not found"));
+    }
+
     private void applyRequest(Resource resource, ResourceWriteRequest request) {
         resource.setName(request.name());
         resource.setDescription(request.description());
+        resource.setCategory(findCategory(request.categoryId()));
         resource.setLocation(request.location());
         resource.setCapacity(request.capacity());
         resource.setOpenTime(request.openTime());

@@ -15,6 +15,8 @@ public record ResourceDetailResponse(
         LocalTime openTime,
         LocalTime closeTime,
         String imageUrl,
+        Long categoryId,
+        String categoryName,
         TypeDetails typeDetails) {
 
     public sealed interface TypeDetails permits

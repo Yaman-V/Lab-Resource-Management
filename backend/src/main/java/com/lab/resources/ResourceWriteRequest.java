@@ -29,7 +29,8 @@ public record ResourceWriteRequest(
         String requiredTraining,
         @Size(max = 30) String roomNumber,
         @Positive Integer seatingCapacity,
-        String availableFacilities) {
+        String availableFacilities,
+        Long categoryId) {
 
     @AssertTrue(message = "openTime must be before closeTime")
     public boolean isOperatingHoursValid() {

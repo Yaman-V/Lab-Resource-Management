@@ -22,9 +22,9 @@ A slice WRITES only its own tables and may READ others through repositories/enti
 | Table | Owner |
 |---|---|
 | users, faculties, departments, settings | Identity |
-| resources, maintenance_windows | Resources |
+| resources, resource_categories, maintenance_windows | Resources |
 | reservations, reservation_history | Reservations |
-The schema is `V1__schema.sql`. `ddl-auto: validate` means any entity that does not match the schema fails at startup. Fix the entity or add a migration, never "auto-update".
+The schema is `V1__schema.sql` plus later migrations (`V210` adds categories). `ddl-auto: validate` means any entity that does not match the schema fails at startup. Fix the entity or add a migration, never "auto-update".
 
 ## The only cross-slice code call
 Package `reservations`, written by K:
@@ -57,7 +57,7 @@ Early merges that unblock others: PM merges the `Resource` entity + repository f
 
 ## API plan (endpoints are suggestions; the owner may refine, and must update this list in the same PR)
 - Identity: `GET/POST /api/auth/register` (GET returns the faculties with their departments for the form), `GET /api/auth/me` (exists), `GET/PUT /api/profile`, `GET /api/admin/users`, `POST /api/admin/users/{id}/block|unblock`, `DELETE /api/admin/users/{id}`, `PUT /api/admin/users/{id}/role`, `GET/POST /api/admin/faculties`, `PUT/DELETE /api/admin/faculties/{id}`, `POST /api/admin/faculties/{id}/departments`, `PUT/DELETE /api/admin/departments/{id}` (delete only while nothing uses it, else 409), `GET/PUT /api/admin/settings`
-- Resources pages (server-rendered, no JS): `GET /resources`, `GET /resources/{id}`, `GET /lab/resources`, `GET /lab/resources/new`, `GET /lab/resources/{id}/edit`, `GET /lab/resources/{id}/history`, `GET /lab/resources/{id}/utilization`; create/update/delete/status/maintenance actions use POST forms under `/lab/resources`. The page controllers call the existing services directly. Resource JSON endpoints were removed with the React resource UI; `/api/search/resources` remains owned by Search.
+- Resources pages (server-rendered, no JS): `GET /resources`, `GET /resources/{id}`, `GET /lab/resources`, `GET /lab/resources/new`, `GET /lab/resources/{id}/edit`, `GET /lab/resources/{id}/history`, `GET /lab/resources/{id}/utilization`; create/update/delete/status/maintenance actions use POST forms under `/lab/resources`. Categories (system admin): `GET/POST /admin/categories`, `POST /admin/categories/{id}/rename|delete`. The page controllers call the existing services directly. Resource JSON endpoints were removed with the React resource UI; `/api/search/resources` remains owned by Search.
 - Reservations: `POST /api/reservations`, `GET /api/reservations/mine`, `POST /api/reservations/{id}/cancel`, `GET /api/lab/reservations`, `POST /api/lab/reservations/{id}/approve|reject|complete|cancel`, `GET /api/reservations/{id}/history`
 - Search: `GET /api/search/resources?name=&type=&facultyId=&departmentId=&location=&minCapacity=&specs=&date=&from=&to=&availableNow=` (logged-in users; all optional, combined with AND; `specs` matches the description, supported activities, computer specs/software/OS, equipment model and room facilities). `date`, `from` and `to` go together and keep the resources free for that whole period; `availableNow=true` keeps those free at this moment. Both ask `AvailabilityService`. Students only get resources of their own department (A5).
 

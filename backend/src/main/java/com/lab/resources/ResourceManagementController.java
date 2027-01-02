@@ -32,14 +32,17 @@ public class ResourceManagementController {
     private final ResourceManagementService resourceManagementService;
     private final ResourceImageStorage imageStorage;
     private final FacultyManagementService facultyManagementService;
+    private final CategoryManagementService categoryManagementService;
 
     public ResourceManagementController(
             ResourceManagementService resourceManagementService,
             ResourceImageStorage imageStorage,
-            FacultyManagementService facultyManagementService) {
+            FacultyManagementService facultyManagementService,
+            CategoryManagementService categoryManagementService) {
         this.resourceManagementService = resourceManagementService;
         this.imageStorage = imageStorage;
         this.facultyManagementService = facultyManagementService;
+        this.categoryManagementService = categoryManagementService;
     }
 
     @GetMapping
@@ -284,6 +287,7 @@ public class ResourceManagementController {
         model.addAttribute("resourceForm", form);
         model.addAttribute("editingId", editingId);
         model.addAttribute("systemAdmin", isSystemAdmin(authentication));
+        model.addAttribute("categories", categoryManagementService.listCategories());
         if (isSystemAdmin(authentication) && editingId == null) {
             model.addAttribute("faculties", FacultyBean.listOf(facultyManagementService.listFaculties()));
         }

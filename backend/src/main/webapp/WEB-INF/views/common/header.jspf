@@ -30,6 +30,7 @@
         <c:if test="${pageContext.request.isUserInRole('SYSTEM_ADMIN')}">
             <a href="/admin/users">Users</a>
             <a href="/admin/faculties">Faculties</a>
+            <a href="/admin/categories">Categories</a>
             <a href="/admin/settings">Settings</a>
         </c:if>
         <a href="/profile">Profile</a>

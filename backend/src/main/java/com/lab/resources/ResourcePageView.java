@@ -16,6 +16,7 @@ final class ResourcePageView {
         view.put("description", resource.description());
         view.put("departmentId", resource.departmentId());
         view.put("departmentName", resource.departmentName() == null ? "Unknown department" : resource.departmentName());
+        view.put("categoryName", resource.categoryName());
         view.put("location", resource.location());
         view.put("capacity", resource.capacity());
         view.put("status", resource.status());
@@ -40,7 +41,8 @@ final class ResourcePageView {
                 resource.status(),
                 resource.openTime(),
                 resource.closeTime(),
-                resource.imageUrl())));
+                resource.imageUrl(),
+                resource.categoryName())));
         Map<String, Object> typeDetails = new LinkedHashMap<>();
         if (resource.typeDetails() instanceof ResourceDetailResponse.LaboratoryDetails details) {
             typeDetails.put("Lab number", details.labNumber());
