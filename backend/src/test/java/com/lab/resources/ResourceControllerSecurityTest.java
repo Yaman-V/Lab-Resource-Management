@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.mockito.Mockito.isNull;
 
 import com.lab.config.SecurityConfig;
+import com.lab.identity.FacultyManagementService;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
@@ -44,6 +45,9 @@ class ResourceControllerSecurityTest {
 
     @MockitoBean
     private ResourceImageStorage imageStorage;
+
+    @MockitoBean
+    private FacultyManagementService facultyManagementService;
 
     @Test
     @WithMockUser(roles = "FACULTY")
@@ -260,6 +264,7 @@ class ResourceControllerSecurityTest {
                 "Robotics Lab",
                 "Lab description",
                 3L,
+                "Robotics",
                 "Building A",
                 20,
                 ResourceStatus.AVAILABLE,
