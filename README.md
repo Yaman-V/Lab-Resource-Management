@@ -175,6 +175,37 @@ The same through the API:
 | student1@univ.edu, student2@univ.edu | STUDENT           |                                  |
 | blocked@univ.edu                     | STUDENT (BLOCKED) | login must fail                  |
 
+## Design patterns
+
+### Factory Method: creating resources
+
+- **Creator:** [`ResourceFactory`](backend/src/main/java/com/lab/resources/ResourceFactory.java) declares the factory method `createResource()`.
+- **Concrete creators:** `LaboratoryResourceFactory`, `ComputerWorkstationResourceFactory`, `ScientificEquipmentResourceFactory` and `MeetingRoomResourceFactory` each return their own subclass of `Resource`.
+- **Where it is used:** `ResourceManagementService.createResource` calls `ResourceFactory.forType(type).createResource()`, then fills in the fields from the form. `forType` picks the factory for the chosen type.
+- **Why:** the service never names a concrete class to create a resource, so how each type is created stays in one place.
+
+To see it, log in as `labadmin@univ.edu`, open **Manage resources** > **Create resource** and create one resource of each type. `ResourceFactoryTest` covers the same.
+
+### Strategy: searching resources
+
+- **Strategy:** [`SearchStrategy`](backend/src/main/java/com/lab/search/SearchStrategy.java) is the common interface. A filter overrides `toSpecification` (a database condition) or `matches` (a check on each resource found).
+- **Context:** [`ResourceSearchService`](backend/src/main/java/com/lab/search/ResourceSearchService.java) receives every strategy from Spring as a list and combines them with AND. It does not know which filters exist, so a new filter is a new class and the service does not change.
+
+| Search criterion         | Concrete strategy                                     |
+| ------------------------ | ----------------------------------------------------- |
+| Resource name            | `NameSearchStrategy`                                  |
+| Resource type            | `TypeSearchStrategy`                                  |
+| Faculty / department     | `FacultySearchStrategy`, `DepartmentSearchStrategy`   |
+| Location                 | `LocationSearchStrategy`                              |
+| Availability (now)       | `AvailabilitySearchStrategy`                          |
+| Date and time            | `DateTimeSearchStrategy`                              |
+| Capacity                 | `CapacitySearchStrategy`                              |
+| Equipment specifications | `SpecsSearchStrategy`                                 |
+
+`AuthorizedSearchStrategy` is always applied: students only find resources of their own department.
+
+To see it, open **Search** and combine filters, for example a type with a minimum capacity. `ResourceSearchServiceTest` covers the combining.
+
 ## Structure
 
 ```
