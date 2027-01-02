@@ -17,7 +17,8 @@ final class ResourceResponseMapper {
                 status,
                 resource.getOpenTime(),
                 resource.getCloseTime(),
-                imageUrl(resource));
+                imageUrl(resource),
+                resource.getCategoryName());
     }
 
     static ResourceDetailResponse toDetail(Resource resource, ResourceStatus status, String departmentName) {
@@ -60,6 +61,8 @@ final class ResourceResponseMapper {
                 resource.getOpenTime(),
                 resource.getCloseTime(),
                 imageUrl(resource),
+                resource.getCategory() == null ? null : resource.getCategory().getId(),
+                resource.getCategoryName(),
                 typeDetails);
     }
 

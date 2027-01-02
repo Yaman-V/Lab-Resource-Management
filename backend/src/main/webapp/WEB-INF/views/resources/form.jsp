@@ -65,6 +65,14 @@
             <p>Department: <c:out value="${resourceForm.departmentName}"/> (fixed)</p>
         </c:otherwise>
     </c:choose>
+    <label>Category
+        <select name="categoryId">
+            <option value="">No category</option>
+            <c:forEach var="category" items="${categories}">
+                <option value="${category.id}" ${category.id == resourceForm.categoryId ? 'selected' : ''}><c:out value="${category.name}"/></option>
+            </c:forEach>
+        </select>
+    </label>
     <label>Location
         <input name="location" value="<c:out value='${resourceForm.location}'/>" maxlength="200">
     </label>

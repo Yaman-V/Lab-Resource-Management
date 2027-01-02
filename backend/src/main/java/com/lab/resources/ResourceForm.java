@@ -55,6 +55,7 @@ public class ResourceForm {
     @Positive
     private Integer seatingCapacity;
     private String availableFacilities;
+    private Long categoryId;
 
     public ResourceForm() {}
 
@@ -70,6 +71,7 @@ public class ResourceForm {
         form.setDescription(resource.description());
         form.setDepartmentId(resource.departmentId());
         form.setDepartmentName(resource.departmentName());
+        form.setCategoryId(resource.categoryId());
         form.setLocation(resource.location());
         form.setCapacity(resource.capacity());
         form.setOpenTime(resource.openTime());
@@ -119,7 +121,8 @@ public class ResourceForm {
                 emptyToNull(requiredTraining),
                 emptyToNull(roomNumber),
                 seatingCapacity,
-                emptyToNull(availableFacilities));
+                emptyToNull(availableFacilities),
+                categoryId);
     }
 
     @AssertTrue(message = "Opening time must be before closing time")
@@ -141,6 +144,8 @@ public class ResourceForm {
     public void setDepartmentId(Long departmentId) { this.departmentId = departmentId; }
     public String getDepartmentName() { return departmentName; }
     public void setDepartmentName(String departmentName) { this.departmentName = departmentName; }
+    public Long getCategoryId() { return categoryId; }
+    public void setCategoryId(Long categoryId) { this.categoryId = categoryId; }
     public String getLocation() { return location; }
     public void setLocation(String location) { this.location = location; }
     public Integer getCapacity() { return capacity; }

@@ -49,6 +49,9 @@ class ResourceControllerSecurityTest {
     @MockitoBean
     private FacultyManagementService facultyManagementService;
 
+    @MockitoBean
+    private CategoryManagementService categoryManagementService;
+
     @Test
     @WithMockUser(roles = "FACULTY")
     void showsCatalogToLoggedInUsers() throws Exception {
@@ -270,6 +273,8 @@ class ResourceControllerSecurityTest {
                 ResourceStatus.AVAILABLE,
                 LocalTime.of(8, 0),
                 LocalTime.of(18, 0),
+                null,
+                null,
                 null,
                 new ResourceDetailResponse.LaboratoryDetails("L-7", "Dr. Example", 16, "Robotics"));
     }

@@ -16,6 +16,7 @@
                     </c:if>
                     <h2><a href="/resources/${resource.id}"><c:out value="${resource.name}"/></a></h2>
                     <p><c:out value="${resource.typeLabel}"/> &middot;
+                        <c:if test="${not empty resource.categoryName}"><c:out value="${resource.categoryName}"/> &middot;</c:if>
                         <c:out value="${resource.location}" default="Location not specified"/></p>
                     <p>Status: <c:out value="${resource.statusLabel}"/></p>
                     <c:if test="${not empty resource.description}">

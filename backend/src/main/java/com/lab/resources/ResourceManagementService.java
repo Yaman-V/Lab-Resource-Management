@@ -21,6 +21,7 @@ public class ResourceManagementService {
     private final UserRepository userRepository;
     private final MaintenanceWindowRepository maintenanceWindowRepository;
     private final DepartmentRepository departmentRepository;
+    private final ResourceCategoryRepository categoryRepository;
 
     private final ResourceReservationReadRepository reservationReadRepository;
 
@@ -29,12 +30,14 @@ public class ResourceManagementService {
             ResourceRepository resourceRepository,
             UserRepository userRepository,
             MaintenanceWindowRepository maintenanceWindowRepository,
-            DepartmentRepository departmentRepository) {
+            DepartmentRepository departmentRepository,
+            ResourceCategoryRepository categoryRepository) {
         this.reservationReadRepository = reservationReadRepository;
         this.resourceRepository = resourceRepository;
         this.userRepository = userRepository;
         this.maintenanceWindowRepository = maintenanceWindowRepository;
         this.departmentRepository = departmentRepository;
+        this.categoryRepository = categoryRepository;
     }
 
     @Transactional(readOnly = true)
@@ -119,6 +122,7 @@ public class ResourceManagementService {
                     "Cancel or reject this resource's active reservations before deleting it");
         }
         resource.setDeleted(true);
+        resource.setCategory(null); // otherwise a resource nobody can see would block deleting its category
         resourceRepository.save(resource);
     }
 
@@ -313,9 +317,18 @@ public class ResourceManagementService {
         return resource;
     }
 
+    private ResourceCategory findCategory(Long id) {
+        if (id == null) {
+            return null;
+        }
+        return categoryRepository.findByIdForShare(id)
+                .orElseThrow(() -> new ResourceRequestException("Category not found"));
+    }
+
     private void applyRequest(Resource resource, ResourceWriteRequest request) {
         resource.setName(request.name());
         resource.setDescription(request.description());
+        resource.setCategory(findCategory(request.categoryId()));
         resource.setLocation(request.location());
         resource.setCapacity(request.capacity());
         resource.setOpenTime(request.openTime());

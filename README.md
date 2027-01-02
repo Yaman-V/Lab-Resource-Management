@@ -138,6 +138,12 @@ The same through the API:
 3. Add a department to it: `POST /api/admin/faculties/{id}/departments` with `{"name":"Nursing"}`. Rename with `PUT /api/admin/faculties/{id}` or `PUT /api/admin/departments/{id}` and the same body.
 4. `DELETE /api/admin/departments/{id}` and `DELETE /api/admin/faculties/{id}` only work while nothing uses them: a department with users or resources, or a faculty with departments or users, returns `409`. Soft-deleted users and resources still count, since they keep their history.
 
+## Manage resource categories (system admin)
+
+1. Log in as `admin@univ.edu` and click **Categories** in the top bar. Add, rename or delete categories such as "Robotics"; names are unique, ignoring upper and lower case.
+2. Create or edit a resource and choose its **Category** (optional). The category appears in the catalog, on the resource's page and under **Manage resources**.
+3. A category still used by a resource cannot be deleted; the page says why. Categories are labels: the four resource types, which decide a resource's fields, are fixed in `ResourceFactory`.
+
 ## Booking settings (system admin)
 
 1. Log in as `admin@univ.edu` and click **Settings** in the top bar (other roles get "403 Forbidden" on `/admin/settings`): the form shows the current slot length, longest booking and same-day rule.

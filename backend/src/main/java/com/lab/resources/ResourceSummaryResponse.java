@@ -14,5 +14,6 @@ public record ResourceSummaryResponse(
         ResourceStatus status,
         LocalTime openTime,
         LocalTime closeTime,
-        String imageUrl) {
+        String imageUrl,
+        String categoryName) {
 }

@@ -2,13 +2,20 @@ package com.lab.reservations;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.lab.identity.NameRequest;
+import com.lab.resources.CategoryManagementService;
 import com.lab.resources.MaintenanceWindowWriteRequest;
 import com.lab.resources.ResourceConflictException;
 import com.lab.resources.ResourceManagementService;
 import com.lab.resources.ResourceNotFoundException;
+import com.lab.resources.ResourceRequestException;
+import com.lab.resources.ResourceType;
+import com.lab.resources.ResourceWriteRequest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
@@ -29,7 +36,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Deleting a resource, scheduling maintenance against a real PostgreSQL: the query and the row locks cannot be tested with mocks.
+ * Deleting a resource, scheduling maintenance and managing categories against a real PostgreSQL: the query and the row locks cannot be tested with mocks.
  * Skipped unless LAB_TEST_DB_URL names a separate, disposable database (also LAB_TEST_DB_USER, LAB_TEST_DB_PASSWORD).
  */
 @SpringBootTest(properties = "app.upload-dir=target/test-uploads")
@@ -51,6 +58,7 @@ class ResourceDeletionDatabaseTest {
     }
 
     @Autowired ResourceManagementService resources;
+    @Autowired CategoryManagementService categories;
     @Autowired ReservationService submissions;
     @Autowired ReservationDecisionService decisions;
     @Autowired JdbcTemplate jdbc;
@@ -174,6 +182,53 @@ class ResourceDeletionDatabaseTest {
         assertEquals(0, maintenanceWindows());
     }
 
+    @Test
+    void categoryNamesAreUniqueIgnoringCase() {
+        String name = newCategoryName();
+        categories.createCategory(new NameRequest(name));
+
+        assertThrows(ResourceConflictException.class,
+                () -> categories.createCategory(new NameRequest(name.toUpperCase())));
+        Long other = category();
+        assertThrows(ResourceConflictException.class, () -> categories.renameCategory(other, new NameRequest(name)));
+    }
+
+    @Test
+    void aUsedCategoryCannotBeDeletedUntilItsResourceIs() {
+        Long category = category();
+        assign(category);
+
+        assertThrows(ResourceConflictException.class, () -> categories.deleteCategory(category));
+        assertTrue(categoryExists(category));
+
+        resources.deleteResource(labAdmin(), resource);
+        categories.deleteCategory(category);
+        assertFalse(categoryExists(category));
+    }
+
+    @Test
+    void deletingACategoryWaitsForAResourceBeingSavedWithIt() {
+        Long category = category();
+
+        Throwable failure = runWhileFirstHoldsTheLock(
+                () -> assign(category), () -> categories.deleteCategory(category));
+
+        assertInstanceOf(ResourceConflictException.class, failure);
+        assertEquals(category, categoryOfResource());
+    }
+
+    @Test
+    void savingAResourceWithACategoryBeingDeletedIsRefused() {
+        Long category = category();
+
+        Throwable failure = runWhileFirstHoldsTheLock(
+                () -> categories.deleteCategory(category), () -> assign(category));
+
+        assertInstanceOf(ResourceRequestException.class, failure);
+        assertFalse(categoryExists(category));
+        assertNull(categoryOfResource());
+    }
+
     /** Runs first, starts second, and commits first only once second is waiting for a lock. Returns second's failure. */
     private Throwable runWhileFirstHoldsTheLock(Runnable first, Runnable second) {
         CompletableFuture<Void> waiting = new TransactionTemplate(transactions).execute(status -> {
@@ -205,6 +260,29 @@ class ResourceDeletionDatabaseTest {
     private int maintenanceWindows() {
         return jdbc.queryForObject(
                 "SELECT count(*) FROM maintenance_windows WHERE resource_id = ?", Integer.class, resource);
+    }
+
+    private static String newCategoryName() {
+        return "Category " + UUID.randomUUID();
+    }
+
+    private Long category() {
+        return jdbc.queryForObject("INSERT INTO resource_categories (name) VALUES (?) RETURNING id",
+                Long.class, newCategoryName());
+    }
+
+    private void assign(Long category) {
+        resources.updateResource(labAdmin(), resource, new ResourceWriteRequest(ResourceType.MEETING_ROOM,
+                "Category test", null, null, null, null, LocalTime.of(8, 0), LocalTime.of(18, 0), null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, category));
+    }
+
+    private boolean categoryExists(Long id) {
+        return jdbc.queryForObject("SELECT count(*) FROM resource_categories WHERE id = ?", Integer.class, id) == 1;
+    }
+
+    private Long categoryOfResource() {
+        return jdbc.queryForObject("SELECT category_id FROM resources WHERE id = ?", Long.class, resource);
     }
 
     private void submit() {

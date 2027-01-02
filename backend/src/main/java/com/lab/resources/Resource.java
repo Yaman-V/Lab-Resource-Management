@@ -6,11 +6,14 @@ import jakarta.persistence.DiscriminatorType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.time.LocalDateTime;
@@ -33,6 +36,10 @@ public abstract class Resource {
 
     @Column(name = "department_id", nullable = false)
     private Long departmentId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private ResourceCategory category;
 
     @Column(name = "location", length = 200)
     private String location;
@@ -91,6 +98,18 @@ public abstract class Resource {
 
     void setDepartmentId(Long departmentId) {
         this.departmentId = departmentId;
+    }
+
+    public ResourceCategory getCategory() {
+        return category;
+    }
+
+    public String getCategoryName() {
+        return category == null ? null : category.getName();
+    }
+
+    void setCategory(ResourceCategory category) {
+        this.category = category;
     }
 
     public String getLocation() {

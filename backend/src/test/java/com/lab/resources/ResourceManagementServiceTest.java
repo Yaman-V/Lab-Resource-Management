@@ -48,6 +48,9 @@ class ResourceManagementServiceTest {
     @Mock
     private DepartmentRepository departmentRepository;
 
+    @Mock
+    private ResourceCategoryRepository categoryRepository;
+
     @InjectMocks
     private ResourceManagementService service;
 
@@ -383,6 +386,18 @@ class ResourceManagementServiceTest {
     }
 
     @Test
+    void savesTheChosenCategoryAndRejectsAnUnknownOne() {
+        Authentication authentication = actor(Role.LAB_ADMIN, 5L);
+        when(resourceRepository.save(any(Resource.class))).thenAnswer(call -> call.getArgument(0));
+        when(categoryRepository.findByIdForShare(3L)).thenReturn(Optional.of(new ResourceCategory("Robotics")));
+
+        assertEquals("Robotics", service.createResource(
+                authentication, request(ResourceType.LABORATORY, null, 3L)).categoryName());
+        assertThrows(ResourceRequestException.class, () -> service.createResource(
+                authentication, request(ResourceType.LABORATORY, null, 4L)));
+    }
+
+    @Test
     void labAdminCannotListMaintenanceForAnotherDepartment() {
         Authentication authentication = actor(Role.LAB_ADMIN, 5L);
         Resource resource = new MeetingRoom();
@@ -482,6 +497,10 @@ class ResourceManagementServiceTest {
     }
 
     private ResourceWriteRequest request(ResourceType type, Long departmentId) {
+        return request(type, departmentId, null);
+    }
+
+    private ResourceWriteRequest request(ResourceType type, Long departmentId, Long categoryId) {
         return new ResourceWriteRequest(
                 type,
                 "Example resource",
@@ -504,6 +523,7 @@ class ResourceManagementServiceTest {
                 "Training",
                 "ROOM-1",
                 10,
-                "Projector");
+                "Projector",
+                categoryId);
     }
 }
