@@ -24,12 +24,12 @@ class PageSecurityTest {
     void sendsLoggedOutVisitorsOfPagesToLogin() throws Exception {
         mvc.perform(get("/")).andExpect(redirectedUrl("/login"));
         mvc.perform(get("/admin/users")).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/resources")).andExpect(redirectedUrl("/login"));
     }
 
     @Test
     void letsLoggedOutVisitorsOpenPublicPagesAndFiles() throws Exception {
         mvc.perform(get("/css/app.css")).andExpect(status().isOk());
-        mvc.perform(get("/resources")).andExpect(status().isNotFound());
     }
 
     @Test
