@@ -15,6 +15,7 @@ final class ResourcePageView {
         view.put("name", resource.name());
         view.put("description", resource.description());
         view.put("departmentId", resource.departmentId());
+        view.put("departmentName", resource.departmentName() == null ? "Unknown department" : resource.departmentName());
         view.put("location", resource.location());
         view.put("capacity", resource.capacity());
         view.put("status", resource.status());
@@ -33,6 +34,7 @@ final class ResourcePageView {
                 resource.name(),
                 resource.description(),
                 resource.departmentId(),
+                resource.departmentName(),
                 resource.location(),
                 resource.capacity(),
                 resource.status(),

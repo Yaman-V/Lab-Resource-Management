@@ -4,17 +4,14 @@ final class ResourceResponseMapper {
     private ResourceResponseMapper() {
     }
 
-    static ResourceSummaryResponse toSummary(Resource resource) {
-        return toSummary(resource, resource.getStatus());
-    }
-
-    static ResourceSummaryResponse toSummary(Resource resource, ResourceStatus status) {
+    static ResourceSummaryResponse toSummary(Resource resource, ResourceStatus status, String departmentName) {
         return new ResourceSummaryResponse(
                 resource.getId(),
                 resource.getType(),
                 resource.getName(),
                 resource.getDescription(),
                 resource.getDepartmentId(),
+                departmentName,
                 resource.getLocation(),
                 resource.getCapacity(),
                 status,
@@ -23,11 +20,7 @@ final class ResourceResponseMapper {
                 imageUrl(resource));
     }
 
-    static ResourceDetailResponse toDetail(Resource resource) {
-        return toDetail(resource, resource.getStatus());
-    }
-
-    static ResourceDetailResponse toDetail(Resource resource, ResourceStatus status) {
+    static ResourceDetailResponse toDetail(Resource resource, ResourceStatus status, String departmentName) {
         ResourceDetailResponse.TypeDetails typeDetails;
         if (resource instanceof Laboratory laboratory) {
             typeDetails = new ResourceDetailResponse.LaboratoryDetails(
@@ -60,6 +53,7 @@ final class ResourceResponseMapper {
                 resource.getName(),
                 resource.getDescription(),
                 resource.getDepartmentId(),
+                departmentName,
                 resource.getLocation(),
                 resource.getCapacity(),
                 status,

@@ -19,7 +19,7 @@
                     <li class="resource-item">
                         <h3><c:out value="${resource.name}"/></h3>
                         <p><c:out value="${resource.typeLabel}"/> &middot;
-                            Department <c:out value="${resource.departmentId}"/> &middot;
+                            <c:out value="${resource.departmentName}"/> &middot;
                             <c:out value="${resource.statusLabel}"/></p>
                         <div class="resource-actions">
                             <a href="/lab/resources/${resource.id}/edit">Edit</a>

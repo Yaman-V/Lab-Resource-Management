@@ -1,6 +1,8 @@
 package com.lab.resources;
 
 import jakarta.validation.Valid;
+import com.lab.identity.FacultyBean;
+import com.lab.identity.FacultyManagementService;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -29,11 +31,15 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 public class ResourceManagementController {
     private final ResourceManagementService resourceManagementService;
     private final ResourceImageStorage imageStorage;
+    private final FacultyManagementService facultyManagementService;
 
     public ResourceManagementController(
-            ResourceManagementService resourceManagementService, ResourceImageStorage imageStorage) {
+            ResourceManagementService resourceManagementService,
+            ResourceImageStorage imageStorage,
+            FacultyManagementService facultyManagementService) {
         this.resourceManagementService = resourceManagementService;
         this.imageStorage = imageStorage;
+        this.facultyManagementService = facultyManagementService;
     }
 
     @GetMapping
@@ -278,6 +284,12 @@ public class ResourceManagementController {
         model.addAttribute("resourceForm", form);
         model.addAttribute("editingId", editingId);
         model.addAttribute("systemAdmin", isSystemAdmin(authentication));
+        if (isSystemAdmin(authentication) && editingId == null) {
+            model.addAttribute("faculties", FacultyBean.listOf(facultyManagementService.listFaculties()));
+        }
+        if (!isSystemAdmin(authentication)) {
+            form.setDepartmentName(resourceManagementService.departmentName(authentication));
+        }
         model.addAttribute("formError", error);
         model.addAttribute("resourceTypeLabel", form.getType() == null
                 ? "Choose a valid resource type"

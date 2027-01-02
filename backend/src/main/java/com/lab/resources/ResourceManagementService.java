@@ -2,6 +2,7 @@ package com.lab.resources;
 
 import com.lab.identity.User;
 import com.lab.identity.UserRepository;
+import com.lab.identity.DepartmentRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,7 @@ public class ResourceManagementService {
     private final ResourceRepository resourceRepository;
     private final UserRepository userRepository;
     private final MaintenanceWindowRepository maintenanceWindowRepository;
+    private final DepartmentRepository departmentRepository;
 
     private final ResourceReservationReadRepository reservationReadRepository;
 
@@ -25,11 +27,13 @@ public class ResourceManagementService {
             ResourceReservationReadRepository reservationReadRepository,
             ResourceRepository resourceRepository,
             UserRepository userRepository,
-            MaintenanceWindowRepository maintenanceWindowRepository) {
+            MaintenanceWindowRepository maintenanceWindowRepository,
+            DepartmentRepository departmentRepository) {
         this.reservationReadRepository = reservationReadRepository;
         this.resourceRepository = resourceRepository;
         this.userRepository = userRepository;
         this.maintenanceWindowRepository = maintenanceWindowRepository;
+        this.departmentRepository = departmentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -41,7 +45,7 @@ public class ResourceManagementService {
         Set<Long> activeResourceIds = activeResourceIds(resources);
         return resources.stream()
                 .map(resource -> ResourceResponseMapper.toSummary(
-                        resource, effectiveStatus(resource, activeResourceIds)))
+                        resource, effectiveStatus(resource, activeResourceIds), departmentName(resource.getDepartmentId())))
                 .toList();
     }
 
@@ -49,7 +53,7 @@ public class ResourceManagementService {
     public ResourceDetailResponse getResource(Authentication authentication, Long id) {
         ManagerContext actor = loadActor(authentication);
         Resource resource = findManagedResource(actor, id);
-        return ResourceResponseMapper.toDetail(resource, effectiveStatus(resource));
+        return toDetail(resource);
     }
 
     @Transactional(readOnly = true)
@@ -227,7 +231,20 @@ public class ResourceManagementService {
     }
 
     private ResourceDetailResponse toDetail(Resource resource) {
-        return ResourceResponseMapper.toDetail(resource, effectiveStatus(resource));
+        return ResourceResponseMapper.toDetail(resource, effectiveStatus(resource), departmentName(resource.getDepartmentId()));
+    }
+
+    @Transactional(readOnly = true)
+    public String departmentName(Authentication authentication) {
+        ManagerContext actor = loadActor(authentication);
+        return departmentName(actor.user().getDepartmentId());
+    }
+
+    private String departmentName(Long departmentId) {
+        if (departmentId == null) {
+            return null;
+        }
+        return departmentRepository.findById(departmentId).map(com.lab.identity.Department::getName).orElse(null);
     }
 
     private ResourceStatus effectiveStatus(Resource resource) {

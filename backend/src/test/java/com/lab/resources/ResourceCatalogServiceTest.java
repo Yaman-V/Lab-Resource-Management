@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.lab.identity.DepartmentRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -28,6 +29,9 @@ class ResourceCatalogServiceTest {
 
     @Mock
     private MaintenanceWindowRepository maintenanceWindowRepository;
+
+    @Mock
+    private DepartmentRepository departmentRepository;
 
     @InjectMocks
     private ResourceCatalogService resourceCatalogService;

@@ -8,6 +8,7 @@ public record ResourceSummaryResponse(
         String name,
         String description,
         Long departmentId,
+        String departmentName,
         String location,
         Integer capacity,
         ResourceStatus status,

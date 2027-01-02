@@ -2,6 +2,7 @@ package com.lab.resources;
 
 import com.lab.identity.User;
 import com.lab.identity.UserRepository;
+import com.lab.identity.DepartmentRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -15,15 +16,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class ResourceCatalogService {
     private final ResourceRepository resourceRepository;
     private final MaintenanceWindowRepository maintenanceWindowRepository;
+    private final DepartmentRepository departmentRepository;
 
     private final UserRepository userRepository;
 
     public ResourceCatalogService(
             ResourceRepository resourceRepository, MaintenanceWindowRepository maintenanceWindowRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository, DepartmentRepository departmentRepository) {
         this.userRepository = userRepository;
         this.resourceRepository = resourceRepository;
         this.maintenanceWindowRepository = maintenanceWindowRepository;
+        this.departmentRepository = departmentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -37,14 +40,14 @@ public class ResourceCatalogService {
         Set<Long> activeResourceIds = activeResourceIds(resources);
         return resources.stream()
                 .map(resource -> ResourceResponseMapper.toSummary(
-                        resource, effectiveStatus(resource, activeResourceIds)))
+                        resource, effectiveStatus(resource, activeResourceIds), departmentName(resource.getDepartmentId())))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public ResourceDetailResponse getResource(Authentication authentication, Long id) {
         Resource resource = findVisible(authentication, id);
-        return ResourceResponseMapper.toDetail(resource, effectiveStatus(resource));
+        return ResourceResponseMapper.toDetail(resource, effectiveStatus(resource), departmentName(resource.getDepartmentId()));
     }
 
     @Transactional(readOnly = true)
@@ -87,6 +90,13 @@ public class ResourceCatalogService {
         }
         return maintenanceWindowRepository.findActiveResourceIds(resourceIds, LocalDateTime.now()).stream()
                 .collect(Collectors.toSet());
+    }
+
+    private String departmentName(Long departmentId) {
+        if (departmentId == null) {
+            return null;
+        }
+        return departmentRepository.findById(departmentId).map(com.lab.identity.Department::getName).orElse(null);
     }
 
     private ResourceStatus effectiveStatus(Resource resource) {

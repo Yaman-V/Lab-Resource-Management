@@ -11,6 +11,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.lab.identity.Department;
+import com.lab.identity.DepartmentRepository;
 import com.lab.identity.Role;
 import com.lab.identity.User;
 import com.lab.identity.UserRepository;
@@ -42,6 +44,9 @@ class ResourceManagementServiceTest {
 
     @Mock
     private ResourceReservationReadRepository reservationReadRepository;
+
+    @Mock
+    private DepartmentRepository departmentRepository;
 
     @InjectMocks
     private ResourceManagementService service;
@@ -133,8 +138,12 @@ class ResourceManagementServiceTest {
         Resource resource = new MeetingRoom();
         resource.setDepartmentId(12L);
         when(resourceRepository.findByIdAndDeletedFalse(12L)).thenReturn(Optional.of(resource));
+        Department department = org.mockito.Mockito.mock(Department.class);
+        when(department.getName()).thenReturn("Physics");
+        when(departmentRepository.findById(12L)).thenReturn(Optional.of(department));
 
         assertEquals(12L, service.getResource(authentication, 12L).departmentId());
+        assertEquals("Physics", service.getResource(authentication, 12L).departmentName());
     }
 
     @Test
